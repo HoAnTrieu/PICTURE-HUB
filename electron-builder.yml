@@ -1,0 +1,47 @@
+appId: com.hunghub.app
+productName: Hùng HUB
+copyright: Copyright © 2026 Hùng HUB
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist-electron/**/*
+  - package.json
+  - node_modules/**/*
+asar: true
+npmRebuild: false
+buildDependenciesFromSource: false
+asarUnpack:
+  - '**/*.node'
+  - node_modules/sharp/**
+  - node_modules/@img/**
+  - node_modules/libheif-js/**
+extraResources:
+  - from: dist-web
+    to: web
+  - from: dist-admin
+    to: admin
+  - from: electron/assets
+    to: assets
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+  icon: build/icon.png
+  artifactName: HungHUB-Setup-${version}.exe
+  requestedExecutionLevel: asInvoker
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Hùng HUB
+  deleteAppDataOnUninstall: false
+  runAfterFinish: true
+  installerIcon: build/icon.png
+  uninstallerIcon: build/icon.png
+  installerHeaderIcon: build/icon.png
+compression: normal
+publish: null
