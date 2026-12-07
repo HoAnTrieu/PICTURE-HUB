@@ -1,0 +1,11 @@
+node_modules/
+dist/
+dist-electron/
+dist-web/
+release/
+.tmp/
+test-data/
+*.log
+.DS_Store
+Thumbs.db
+screenshots/
