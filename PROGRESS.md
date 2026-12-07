@@ -99,3 +99,12 @@ release/HungHUB-Setup-1.0.0.exe
 ## Dữ liệu trên máy test
 
 Đã dọn dữ liệu kiểm thử khỏi database/thư mục ảnh, giữ nguyên dữ liệu người dùng thật hiện có. Bản sao an toàn trước khi dọn nằm trong `test-data/backup-before-clean/` (đã gitignore).
+
+## Phát hành v1.0.0 (2026-12-08)
+
+- Commit phát hành: `ed52058` (merge remote `8aa4b9c`, không force push), tag `v1.0.0` đã đẩy lên `origin/main`.
+- Installer: `release/HungHUB-Setup-1.0.0.exe` — SHA-256 `c65df0a6…fe5dc16`.
+- Gói triển khai: `dist/HungHUB-v1.0.0-deploy.zip` — SHA-256 `ec1df972…ae6f8e`; đã giải nén và chạy `check-and-install.ps1 -CheckOnly` thành công.
+- Bản packaged đã chạy lại sau build cuối: tiêu đề đúng, server HTTPS 200, first-run = true, storage override hoạt động.
+- Chưa tạo GitHub Release tự động: máy không có `gh` CLI/token. Tạo Release thủ công từ tag `v1.0.0`, đính kèm installer + ZIP.
+
