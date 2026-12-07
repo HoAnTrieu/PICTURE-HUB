@@ -435,12 +435,20 @@ async function capturePosterPng(win: BrowserWindow): Promise<Buffer> {
       screenHeight: 1754,
     });
     await new Promise((r) => setTimeout(r, 400));
-    const result = (await dbg.sendCommand('Page.captureScreenshot', {
+    let timer: NodeJS.Timeout | null = null;
+    const shot = dbg.sendCommand('Page.captureScreenshot', {
       format: 'png',
       fromSurface: true,
       captureBeyondViewport: true,
       clip: { x: 0, y: 0, width: 1240, height: 1754, scale: 2 },
-    })) as { data: string };
+    }) as Promise<{ data: string }>;
+    const result = await Promise.race([
+      shot,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Chụp poster quá thời gian')), 20_000);
+      }),
+    ]);
+    if (timer) clearTimeout(timer);
     return Buffer.from(result.data, 'base64');
   } catch {
     const image = await win.webContents.capturePage();

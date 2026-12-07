@@ -27,7 +27,13 @@ protocol.registerSchemesAsPrivileged([
 
 app.setName('Hung HUB');
 app.setAppUserModelId('com.hunghub.app');
-app.setPath('userData', path.join(app.getPath('appData'), 'HungHUB'));
+// Optional override for portable installs and isolated integration tests.
+app.setPath(
+  'userData',
+  process.env.HUNGHUB_USER_DATA
+    ? path.resolve(process.env.HUNGHUB_USER_DATA)
+    : path.join(app.getPath('appData'), 'HungHUB'),
+);
 
 const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
@@ -408,7 +414,10 @@ async function boot() {
   }
 
   setTimeout(() => {
-    void uploads.recover().catch((err) => logger.warn('upload', `Phục hồi upload lỗi: ${(err as Error).message}`));
+    void uploads
+      .recover()
+      .then(() => uploads.cleanupStale())
+      .catch((err) => logger.warn('upload', `Phục hồi upload lỗi: ${(err as Error).message}`));
   }, 1200);
 
   certs.on('changed', () => {
@@ -437,6 +446,7 @@ async function boot() {
       void restartServer();
     }
     if (next.storage.root !== prev.storage.root) {
+      sync.cancel();
       void fs.promises.mkdir(next.storage.root, { recursive: true }).then(() => sync.restart());
     } else if (next.sync.watch !== prev.sync.watch || next.sync.enabled !== prev.sync.enabled) {
       void sync.restart();
@@ -464,7 +474,6 @@ async function boot() {
         /* ignore */
       }
     }
-    updateChrome();
   });
 
   sync.on('state', (state) => broadcast({ type: 'sync:state', state }));
@@ -525,6 +534,8 @@ function scheduleJobs() {
       void library.applyRetention().catch(() => undefined);
       void uploads.cleanupStale().catch(() => undefined);
       void certs.autoRenew().catch(() => undefined);
+      void thumbs.prune(60).catch(() => undefined);
+      repo.pruneHistory();
     }, 12 * 60 * 60 * 1000),
   );
   timers.push(

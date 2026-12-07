@@ -42,11 +42,12 @@ export function QrStudioPage() {
   }, [settings.qr]);
 
   useEffect(() => {
+    setNetwork(stats.network);
     if (payload && stats.network.primaryUrl && payload.accessUrl !== stats.network.primaryUrl) {
       void loadPayload();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stats.network.primaryUrl]);
+  }, [stats.network.primaryUrl, stats.network.httpsSecure]);
 
   const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(settings.qr), [draft, settings.qr]);
   const accessUrl = payload?.accessUrl ?? network.primaryUrl;

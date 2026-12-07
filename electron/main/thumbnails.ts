@@ -15,14 +15,33 @@ interface Job {
 
 const SIZES: Record<ThumbKind, number> = { thumb: 560, preview: 1900 };
 const QUALITY: Record<ThumbKind, number> = { thumb: 78, preview: 86 };
+const MAX_QUEUE = 400;
+const JOB_TIMEOUT = 30_000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} quá thời gian`)), ms);
+    promise.then(
+      (value) => {
+        clearTimeout(timer);
+        resolve(value);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      },
+    );
+  });
+}
 
 export class ThumbService {
   private readonly dir: string;
   private readonly logger: Logger;
   private queue: Job[] = [];
   private active = 0;
-  private readonly concurrency = 3;
+  private readonly concurrency = 2;
   private inflight = new Map<string, Promise<string | null>>();
+  private heicChain: Promise<void> = Promise.resolve();
 
   constructor(dir: string, logger: Logger) {
     this.dir = dir;
@@ -45,13 +64,17 @@ export class ThumbService {
     const key = `${kind}:${photoId}:${version}`;
     const existing = this.inflight.get(key);
     if (existing) return existing;
+    if (this.queue.length >= MAX_QUEUE) {
+      this.logger.warn('thumb', `Hàng đợi thumbnail đầy, bỏ qua tạm thời ảnh #${photoId}`);
+      return null;
+    }
     const promise = new Promise<string | null>((resolve) => {
       this.queue.push({
         key,
         resolve,
         run: async () => {
           try {
-            await this.generate(absPath, target, kind);
+            await withTimeout(this.generate(absPath, target, kind), JOB_TIMEOUT, 'Tạo thumbnail');
             return target;
           } catch (err) {
             this.logger.warn('thumb', `Không tạo được thumbnail cho ảnh #${photoId}: ${(err as Error).message}`);
@@ -105,28 +128,66 @@ export class ThumbService {
 
   /** Decode an in-memory HEIC buffer for an instant client-side preview. */
   async heicPreview(buffer: Buffer, size = 1200): Promise<Buffer> {
-    const jpeg = await convert({ buffer, format: 'JPEG', quality: 0.9 });
-    return sharp(Buffer.from(jpeg))
-      .rotate()
-      .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
-      .jpeg({ quality: 84, mozjpeg: true })
-      .toBuffer();
+    // HEIC decoders are memory-hungry. Serialize previews so a burst from
+    // several phones cannot allocate dozens of full-size buffers at once.
+    const previous = this.heicChain;
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    this.heicChain = previous.then(() => gate);
+    await previous;
+    try {
+      const jpeg = await withTimeout(
+        convert({ buffer, format: 'JPEG', quality: 0.9 }),
+        30_000,
+        'Giải mã HEIC',
+      );
+      return await sharp(Buffer.from(jpeg))
+        .rotate()
+        .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+        .jpeg({ quality: 84, mozjpeg: true })
+        .toBuffer();
+    } finally {
+      release();
+    }
   }
 
   async dimensions(src: string): Promise<{ width: number | null; height: number | null }> {
     try {
       const ext = path.extname(src).toLowerCase();
-      if (ext === '.heic' || ext === '.heif') {
-        const input = await fsp.readFile(src);
-        const jpeg = await convert({ buffer: input, format: 'JPEG', quality: 0.8 });
-        const meta = await sharp(Buffer.from(jpeg)).metadata();
-        return { width: meta.width ?? null, height: meta.height ?? null };
-      }
+      // Decoding every HEIC just for width/height is expensive and can run
+      // dozens of times at once after a multi-file upload. Thumbnails still
+      // decode lazily, one at a time, when the admin opens the library.
+      if (ext === '.heic' || ext === '.heif') return { width: null, height: null };
       const meta = await sharp(src, { failOn: 'none' }).metadata();
       return { width: meta.width ?? null, height: meta.height ?? null };
     } catch {
       return { width: null, height: null };
     }
+  }
+
+  async prune(maxAgeDays = 60): Promise<number> {
+    const cutoff = Date.now() - maxAgeDays * 86400000;
+    let removed = 0;
+    try {
+      const names = await fsp.readdir(this.dir);
+      for (const name of names) {
+        if (!name.endsWith('.webp')) continue;
+        const file = path.join(this.dir, name);
+        try {
+          const stat = await fsp.stat(file);
+          if (stat.mtimeMs < cutoff) {
+            await fsp.rm(file, { force: true });
+            removed++;
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+    } catch {
+      /* ignore */
+    }
+    if (removed) this.logger.info('thumb', `Đã dọn ${removed} thumbnail cũ`);
+    return removed;
   }
 
   invalidate(photoId: number) {

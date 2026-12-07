@@ -32,15 +32,19 @@ export function ActivityChart({ data, mode = 'day' }: { data: SeriesPoint[]; mod
     const pySub = (v: number) => PAD.t + plotH - (v / maxSubs) * plotH * 0.82;
     const pts = data.map((d, i) => ({ x: px(i), y: py(d.photos), ...d }));
     const subs = data.map((d, i) => ({ x: px(i), y: pySub(d.submissions), ...d }));
+    const tickCount = niceMax <= 5 ? niceMax + 1 : 6;
     return {
       points: pts,
       subPoints: subs,
       max: niceMax,
       subMax: maxSubs,
-      ticks: [0, 0.25, 0.5, 0.75, 1].map((t) => ({
-        y: PAD.t + plotH - t * plotH,
-        label: Math.round(niceMax * t),
-      })),
+      ticks: Array.from({ length: tickCount }, (_, i) => {
+        const t = i / (tickCount - 1);
+        return {
+          y: PAD.t + plotH - t * plotH,
+          label: Math.round(niceMax * t),
+        };
+      }),
     };
   }, [data]);
 

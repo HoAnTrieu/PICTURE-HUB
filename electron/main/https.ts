@@ -37,6 +37,7 @@ export class CertManager extends EventEmitter {
   private issuing = false;
   private lastError: string | null = null;
   private manual: ManualChallenge | null = null;
+  private manualTimer: NodeJS.Timeout | null = null;
 
   constructor(
     userData: string,
@@ -239,8 +240,16 @@ export class CertManager extends EventEmitter {
         if (manual) {
           await new Promise<void>((resolve, reject) => {
             this.manual = { fqdn, value: keyAuthorization, domain, resolve, reject };
+            this.manualTimer = setTimeout(() => {
+              this.manualTimer = null;
+              this.manual = null;
+              reject(new Error('Hết thời gian chờ xác minh DNS (15 phút). Vui lòng thử lại.'));
+              this.emit('status');
+            }, 15 * 60 * 1000);
             this.emit('status');
           });
+          if (this.manualTimer) clearTimeout(this.manualTimer);
+          this.manualTimer = null;
           this.manual = null;
           this.emit('status');
           return;
@@ -297,11 +306,15 @@ export class CertManager extends EventEmitter {
 
   verifyManual() {
     if (!this.manual) throw new Error('Không có yêu cầu xác minh nào đang chờ.');
+    if (this.manualTimer) clearTimeout(this.manualTimer);
+    this.manualTimer = null;
     this.manual.resolve();
   }
 
   cancelManual() {
     if (!this.manual) return;
+    if (this.manualTimer) clearTimeout(this.manualTimer);
+    this.manualTimer = null;
     this.manual.reject(new Error('Đã huỷ yêu cầu cấp chứng chỉ.'));
     this.manual = null;
     this.emit('status');

@@ -117,6 +117,14 @@ export function App() {
   const galleryRef = useRef<HTMLInputElement>(null);
   const cameraRef = useRef<HTMLInputElement>(null);
   const uploadIdRef = useRef<string | null>(null);
+  // Preview object URLs are capabilities tied to mounted tiles. Tracking them
+  // explicitly prevents orphaned blob URLs when users remove photos quickly or
+  // leave the success screen open for a long time.
+  const itemsRef = useRef<Item[]>([]);
+  const liveIdsRef = useRef<Set<string>>(new Set());
+  const previewUrlsRef = useRef<Set<string>>(new Set());
+  const previewGeneration = useRef(0);
+  const uploadBusyRef = useRef(false);
 
   const loadConfig = async () => {
     try {
@@ -146,22 +154,46 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(
+    () => () => {
+      previewGeneration.current++;
+      for (const url of previewUrlsRef.current) URL.revokeObjectURL(url);
+      previewUrlsRef.current.clear();
+      liveIdsRef.current.clear();
+    },
+    [],
+  );
+
+  useEffect(() => {
     document.title = config ? `Gửi ảnh cho ${config.brand.full}` : 'Gửi ảnh cho tiệm';
   }, [config]);
 
   useEffect(() => {
     if (!config || stage === 'uploading' || stage === 'success') return;
+    let busy = false;
+    let alive = true;
     const t = window.setInterval(async () => {
+      if (busy) return;
+      busy = true;
       try {
         const cfg = await request<PublicConfig>('/api/public-config');
+        if (!alive) return;
         setConfig(cfg);
         if (cfg.paused && stage !== 'paused') setStage('paused');
         if (!cfg.paused && stage === 'paused') setStage('phone');
       } catch {
         /* ignore */
+      } finally {
+        busy = false;
       }
-    }, 45000);
-    return () => window.clearInterval(t);
+    }, 45_000);
+    return () => {
+      alive = false;
+      window.clearInterval(t);
+    };
   }, [config, stage]);
 
   const submitPhone = async () => {
@@ -222,6 +254,15 @@ export function App() {
   const doneCount = items.filter((i) => i.status === 'done').length;
   const maxBytes = (config?.maxFileMb ?? 200) * 1024 * 1024;
 
+  const clearItems = () => {
+    previewGeneration.current++;
+    for (const url of previewUrlsRef.current) URL.revokeObjectURL(url);
+    previewUrlsRef.current.clear();
+    itemsRef.current = [];
+    liveIdsRef.current.clear();
+    setItems([]);
+  };
+
   const addFiles = async (list: FileList | null) => {
     if (!list || !config) return;
     setError(null);
@@ -254,25 +295,35 @@ export function App() {
     if (skippedSize) setError(`${skippedSize} ảnh vượt quá ${config.maxFileMb} MB nên đã bỏ qua.`);
     else if (skippedType) setError(`${skippedType} file không phải ảnh nên đã bỏ qua.`);
     if (!accepted.length) return;
+    for (const item of accepted) liveIdsRef.current.add(item.fileId);
     setItems((prev) => [...prev, ...accepted]);
 
+    const generation = previewGeneration.current;
     for (const item of accepted) {
       const preview = await buildPreview(item.file, session?.token);
       if (!preview) continue;
+      if (generation !== previewGeneration.current || !liveIdsRef.current.has(item.fileId)) {
+        URL.revokeObjectURL(preview);
+        continue;
+      }
+      previewUrlsRef.current.add(preview);
       setItems((prev) => prev.map((x) => (x.fileId === item.fileId ? { ...x, preview } : x)));
     }
   };
 
   const removeItem = (id: string) => {
-    setItems((prev) => {
-      const target = prev.find((i) => i.fileId === id);
-      if (target?.preview) URL.revokeObjectURL(target.preview);
-      return prev.filter((i) => i.fileId !== id);
-    });
+    const target = itemsRef.current.find((i) => i.fileId === id);
+    if (target?.preview) {
+      URL.revokeObjectURL(target.preview);
+      previewUrlsRef.current.delete(target.preview);
+    }
+    liveIdsRef.current.delete(id);
+    setItems((prev) => prev.filter((i) => i.fileId !== id));
   };
 
   const startUpload = async (resume = false) => {
-    if (!session || !config || items.length === 0) return;
+    if (!session || !config || items.length === 0 || uploadBusyRef.current) return;
+    uploadBusyRef.current = true;
     setStage('uploading');
     setUploadError(null);
     setError(null);
@@ -357,32 +408,37 @@ export function App() {
       setReceipt({ code: result.receiptCode, count: result.photoCount });
       localStorage.setItem('hh.lastPhone', session.phone);
       setStage('success');
+      // The success screen only needs the receipt; release File objects and
+      // decoded preview blobs immediately instead of keeping them in memory.
+      clearItems();
     } catch (err) {
       const e = err as ApiError;
       if (e.status === 503) setUploadError('Tiệm đang tạm dừng nhận ảnh. Vui lòng thử lại sau.');
       else setUploadError(e.message);
+    } finally {
+      uploadBusyRef.current = false;
     }
   };
 
   const resetForMore = () => {
-    for (const item of items) if (item.preview) URL.revokeObjectURL(item.preview);
-    setItems([]);
+    clearItems();
     setReceipt(null);
     setUploadError(null);
     setUploadId(null);
     uploadIdRef.current = null;
     setStage('welcome');
+    void loadConfig();
   };
 
   const finish = () => {
-    for (const item of items) if (item.preview) URL.revokeObjectURL(item.preview);
-    setItems([]);
+    clearItems();
     setReceipt(null);
     setSession(null);
     setPhoneInput('');
     setPhone('');
     setProfile({ name: '', email: '' });
     setStage('phone');
+    void loadConfig();
   };
 
   const step = stage === 'phone' || stage === 'profile' || stage === 'paused' || stage === 'loading' ? 0 : stage === 'welcome' ? 1 : stage === 'pick' ? 1 : stage === 'uploading' ? 2 : 3;
@@ -883,8 +939,27 @@ async function buildPreview(file: File, token?: string): Promise<string | null> 
       if (!res.ok) return null;
       return URL.createObjectURL(await res.blob());
     }
-    return URL.createObjectURL(file);
+    // Downscale immediately instead of keeping the original decoded bitmap in
+    // the browser image cache. A phone can select dozens of 48MP photos.
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    try {
+      const max = 720;
+      const scale = Math.min(1, max / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      const context = canvas.getContext('2d');
+      if (!context) return URL.createObjectURL(file);
+      context.imageSmoothingQuality = 'high';
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((resolve) =>
+        canvas.toBlob((value) => resolve(value), 'image/webp', 0.82),
+      );
+      return blob ? URL.createObjectURL(blob) : URL.createObjectURL(file);
+    } finally {
+      bitmap.close();
+    }
   } catch {
-    return null;
+    return URL.createObjectURL(file);
   }
 }

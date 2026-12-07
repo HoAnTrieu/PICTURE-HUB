@@ -1,7 +1,8 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import AdmZip from 'adm-zip';
+import { pipeline } from 'node:stream';
+import yauzl from 'yauzl';
 import { DatabaseSync } from 'node:sqlite';
 import type { BackupEntry, BackupResult } from '../shared/types';
 import type { Db } from './db';
@@ -96,8 +97,14 @@ export class BackupService {
           if (fs.existsSync(abs)) archive.file(abs, { name: `photos/${row.rel_path}` });
         }
       }
-      await archive.finalize();
-      await finished;
+      try {
+        await archive.finalize();
+        await finished;
+      } catch (err) {
+        output.destroy();
+        (archive as unknown as { abort?: () => void }).abort?.();
+        throw err;
+      }
 
       await fsp.rm(dbCopy, { force: true });
       this.settings.update({ backup: { lastRunAt: new Date().toISOString() } });
@@ -107,6 +114,7 @@ export class BackupService {
     } catch (err) {
       this.logger.error('backup', (err as Error).message);
       await fsp.rm(dbCopy, { force: true }).catch(() => undefined);
+      await fsp.rm(target, { force: true }).catch(() => undefined);
       return { ok: false, message: `Sao lưu thất bại: ${(err as Error).message}` };
     }
   }
@@ -120,29 +128,24 @@ export class BackupService {
   }
 
   async prepareRestore(zipPath: string): Promise<BackupResult> {
+    let tempDir = '';
     try {
       const stat = await fsp.stat(zipPath);
       if (stat.size > 20 * 1024 ** 3) return { ok: false, message: 'File sao lưu quá lớn.' };
-      const zip = new AdmZip(zipPath);
-      const entries = zip.getEntries();
-      for (const entry of entries) {
-        const name = entry.entryName.replace(/\\/g, '/');
-        if (name.startsWith('/') || name.split('/').includes('..')) {
-          return { ok: false, message: 'File sao lưu không hợp lệ (đường dẫn nguy hiểm).' };
-        }
+      tempDir = path.join(this.userData, 'tmp', `restore-${Date.now()}`);
+      await fsp.mkdir(tempDir, { recursive: true });
+      await extractZipSafe(zipPath, tempDir);
+      const manifestFile = path.join(tempDir, 'manifest.json');
+      const dbFile = path.join(tempDir, 'database.sqlite');
+      if (!fs.existsSync(manifestFile) || !fs.existsSync(dbFile)) {
+        await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
+        return { ok: false, message: 'File sao lưu thiếu dữ liệu cần thiết.' };
       }
-      const manifestEntry = zip.getEntry('manifest.json');
-      const dbEntry = zip.getEntry('database.sqlite');
-      if (!manifestEntry || !dbEntry) return { ok: false, message: 'File sao lưu thiếu dữ liệu cần thiết.' };
-      const manifest = JSON.parse(manifestEntry.getData().toString('utf8')) as { app?: string; version?: number };
+      const manifest = JSON.parse(await fsp.readFile(manifestFile, 'utf8')) as { app?: string; version?: number };
       if (manifest.app !== 'hung-hub' || manifest.version !== 1) {
+        await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
         return { ok: false, message: 'File sao lưu không đúng định dạng hoặc phiên bản không hỗ trợ.' };
       }
-
-      const tempDir = path.join(this.userData, 'tmp', `restore-${Date.now()}`);
-      await fsp.mkdir(tempDir, { recursive: true });
-      zip.extractAllTo(tempDir, true);
-      const dbFile = path.join(tempDir, 'database.sqlite');
       const probe = new DatabaseSync(dbFile, { readOnly: true });
       try {
         const check = probe.prepare('PRAGMA quick_check').get() as Record<string, string>;
@@ -156,6 +159,7 @@ export class BackupService {
       );
       return { ok: true, message: 'Đã kiểm tra bản sao lưu. Ứng dụng sẽ khởi động lại để khôi phục.' };
     } catch (err) {
+      if (tempDir) await fsp.rm(tempDir, { recursive: true, force: true }).catch(() => undefined);
       this.logger.error('backup', `Restore lỗi: ${(err as Error).message}`);
       return { ok: false, message: `Không đọc được bản sao lưu: ${(err as Error).message}` };
     }
@@ -194,6 +198,83 @@ export class BackupService {
       return false;
     }
   }
+}
+
+/** Streaming restore: avoids loading a multi-gigabyte backup into RAM. */
+async function extractZipSafe(zipPath: string, destDir: string): Promise<void> {
+  const root = path.resolve(destDir);
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    let entryCount = 0;
+    let totalBytes = 0;
+    const finish = (err?: Error) => {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve();
+    };
+    yauzl.open(zipPath, { lazyEntries: true, autoClose: true }, (openErr, zip) => {
+      if (openErr || !zip) {
+        finish(openErr ?? new Error('Không mở được file zip.'));
+        return;
+      }
+      const fail = (err: Error) => {
+        try {
+          zip.close();
+        } catch {
+          /* ignore */
+        }
+        finish(err);
+      };
+      zip.on('error', fail);
+      zip.on('end', () => {
+        try {
+          zip.close();
+        } catch {
+          /* ignore */
+        }
+        finish();
+      });
+      zip.on('entry', (entry) => {
+        try {
+          if (settled) return;
+          entryCount++;
+          if (entryCount > 100_000) throw new Error('File sao lưu có quá nhiều mục.');
+          totalBytes += Number(entry.uncompressedSize ?? 0);
+          if (totalBytes > 50 * 1024 ** 3) throw new Error('Dung lượng giải nén vượt giới hạn an toàn.');
+          const raw = String(entry.fileName ?? '').replace(/\\/g, '/');
+          if (!raw || raw.includes('\0') || raw.startsWith('/') || /^[a-zA-Z]:/.test(raw) || raw.split('/').includes('..')) {
+            throw new Error('File sao lưu không hợp lệ (đường dẫn nguy hiểm).');
+          }
+          const target = path.resolve(root, raw);
+          if (target !== root && !target.startsWith(`${root}${path.sep}`)) {
+            throw new Error('File sao lưu không hợp lệ (đường dẫn nguy hiểm).');
+          }
+          const mode = (entry.externalFileAttributes >>> 16) & 0o170000;
+          if (mode === 0o120000) throw new Error('File sao lưu chứa liên kết tượng trưng không được hỗ trợ.');
+          if (raw.endsWith('/')) {
+            fs.mkdirSync(target, { recursive: true });
+            zip.readEntry();
+            return;
+          }
+          fs.mkdirSync(path.dirname(target), { recursive: true });
+          zip.openReadStream(entry, (streamErr, stream) => {
+            if (streamErr || !stream) {
+              fail(streamErr ?? new Error('Không đọc được mục trong file sao lưu.'));
+              return;
+            }
+            pipeline(stream, fs.createWriteStream(target), (pipeErr) => {
+              if (pipeErr) fail(pipeErr);
+              else if (!settled) zip.readEntry();
+            });
+          });
+        } catch (err) {
+          fail(err instanceof Error ? err : new Error(String(err)));
+        }
+      });
+      zip.readEntry();
+    });
+  });
 }
 
 async function copyDir(from: string, to: string) {

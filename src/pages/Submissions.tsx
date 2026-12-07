@@ -40,6 +40,14 @@ export function SubmissionsPage() {
   const [assignTarget, setAssignTarget] = useState<Customer | null>(null);
   const [assigning, setAssigning] = useState(false);
   const noteTimer = useRef<number | null>(null);
+  const detailAliveRef = useRef<number | null>(null);
+
+  useEffect(
+    () => () => {
+      if (noteTimer.current) window.clearTimeout(noteTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebounced(search.trim()), 320);
@@ -75,15 +83,19 @@ export function SubmissionsPage() {
   }, [debounced, status, from, to, statsVersion]);
 
   const openDetail = async (id: number) => {
+    detailAliveRef.current = id;
     setSelectedId(id);
     setDetail(null);
+    setPhotos([]);
+    setNote('');
     try {
       const [sub, list] = await Promise.all([window.hh.submissions.get(id), window.hh.submissions.photos(id)]);
+      if (detailAliveRef.current !== id) return;
       setDetail(sub);
       setPhotos(list);
       setNote(sub?.note ?? '');
     } catch (err) {
-      toast('error', (err as Error).message);
+      if (detailAliveRef.current === id) toast('error', (err as Error).message);
     }
   };
 
@@ -98,7 +110,7 @@ export function SubmissionsPage() {
   const changeStatus = async (next: SubmissionStatus) => {
     if (!detail) return;
     await window.hh.submissions.setStatus(detail.id, next);
-    setDetail({ ...detail, status: next });
+    if (detailAliveRef.current === detail.id) setDetail({ ...detail, status: next });
     setData((d) => (d ? { ...d, items: d.items.map((s) => (s.id === detail.id ? { ...s, status: next } : s)) } : d));
     toast('success', `Đã chuyển sang “${statusLabel(next)}”.`);
   };
@@ -108,7 +120,7 @@ export function SubmissionsPage() {
     setSavingNote(true);
     try {
       await window.hh.submissions.setNote(detail.id, value);
-      setDetail({ ...detail, note: value });
+      if (detailAliveRef.current === detail.id) setDetail({ ...detail, note: value });
       setData((d) => (d ? { ...d, items: d.items.map((s) => (s.id === detail.id ? { ...s, note: value } : s)) } : d));
     } finally {
       setSavingNote(false);
@@ -135,7 +147,7 @@ export function SubmissionsPage() {
     setAssigning(true);
     try {
       const updated = await window.hh.submissions.assign(detail.id, assignTarget.id);
-      setDetail(updated);
+      if (detailAliveRef.current === detail.id) setDetail(updated);
       setData((d) => (d ? { ...d, items: d.items.map((s) => (s.id === updated.id ? updated : s)) } : d));
       setAssignOpen(false);
       setAssignTarget(null);
@@ -277,9 +289,16 @@ export function SubmissionsPage() {
       <Drawer
         open={selectedId !== null}
         onClose={() => {
+          if (noteTimer.current) window.clearTimeout(noteTimer.current);
+          detailAliveRef.current = null;
           setSelectedId(null);
           setDetail(null);
+          setPhotos([]);
+          setNote('');
           setViewer(null);
+          setAssignOpen(false);
+          setAssignTarget(null);
+          setAssignList([]);
         }}
         width="wide"
         title={detail?.customerName || 'Chi tiết lượt gửi'}
@@ -403,7 +422,7 @@ export function SubmissionsPage() {
       <Modal open={!!viewer} onClose={() => setViewer(null)} title={viewer?.fileName ?? 'Xem ảnh'} width="wide">
         {viewer && (
           <div style={{ display: 'grid', placeItems: 'center', background: '#0b0b0c', borderRadius: 14, overflow: 'hidden' }}>
-            <img src={`hhmedia://photo/${viewer.id}`} alt={viewer.fileName} style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
+            <img src={`hhmedia://preview/${viewer.id}`} alt={viewer.fileName} style={{ maxWidth: '100%', maxHeight: '70vh', objectFit: 'contain' }} />
           </div>
         )}
       </Modal>
@@ -413,6 +432,8 @@ export function SubmissionsPage() {
         onClose={() => {
           setAssignOpen(false);
           setAssignTarget(null);
+          setAssignList([]);
+          setAssignSearch('');
         }}
         title="Gán lượt gửi cho khách hàng"
         description="Ảnh và lịch sử sẽ được chuyển sang hồ sơ khách được chọn."

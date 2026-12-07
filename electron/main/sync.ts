@@ -29,6 +29,7 @@ export class SyncService extends EventEmitter {
     error: null,
   };
   private fullRunning = false;
+  private epoch = 0;
 
   constructor(
     private readonly repo: Repo,
@@ -89,8 +90,14 @@ export class SyncService extends EventEmitter {
   }
 
   async restart() {
+    this.epoch++;
     await this.stop();
     await this.start();
+  }
+
+  /** Invalidate any running full scan, e.g. when the storage root changes. */
+  cancel() {
+    this.epoch++;
   }
 
   private queue(absPath: string, kind: 'add' | 'unlink') {
@@ -113,25 +120,34 @@ export class SyncService extends EventEmitter {
       return;
     }
     this.setState({ running: true, error: null });
+    const epoch = this.epoch;
+    const scanRoot = this.root;
     let added = 0;
     let updated = 0;
     let missing = 0;
     try {
+      // Process removals first so a rename/move can be matched to the old row
+      // instead of creating a duplicate when the add event arrives first.
       for (const [abs, kind] of batch) {
+        if (kind !== 'unlink') continue;
+        if (epoch !== this.epoch || this.root !== scanRoot) return;
         const rel = this.toRel(abs);
         if (!rel) continue;
-        if (kind === 'unlink') {
-          const photo = this.repo.getPhotoByRelPath(rel);
-          if (photo && photo.status === 'active') {
-            this.repo.setPhotoStatus(photo.id, 'missing');
-            missing++;
-          }
-        } else {
-          const result = await this.ingest(rel, abs);
-          if (result === 'added' || result === 'unmatched') added++;
-          else if (result === 'updated') updated++;
-          if (result === 'unmatched') this.state.unmatched += 1;
+        const photo = this.repo.getPhotoByRelPath(rel);
+        if (photo && photo.status === 'active') {
+          this.repo.setPhotoStatus(photo.id, 'missing');
+          missing++;
         }
+      }
+      for (const [abs, kind] of batch) {
+        if (kind !== 'add') continue;
+        if (epoch !== this.epoch || this.root !== scanRoot) return;
+        const rel = this.toRel(abs);
+        if (!rel) continue;
+        const result = await this.ingest(rel, abs);
+        if (result === 'added' || result === 'unmatched') added++;
+        else if (result === 'updated') updated++;
+        if (result === 'unmatched') this.state.unmatched += 1;
       }
       this.state.added += added;
       this.state.updated += updated;
@@ -156,6 +172,8 @@ export class SyncService extends EventEmitter {
     if (this.fullRunning) return this.status();
     this.fullRunning = true;
     this.setState({ running: true, error: null });
+    const epoch = this.epoch;
+    const scanRoot = this.root;
     const startedAt = new Date().toISOString();
     const logId = this.db.run('INSERT INTO sync_log(started_at) VALUES (?)', [startedAt]).lastInsertRowid;
     let added = 0;
@@ -163,8 +181,8 @@ export class SyncService extends EventEmitter {
     let missing = 0;
     let unmatched = 0;
     try {
-      await fsp.mkdir(this.root, { recursive: true });
-      const files = await walkStorage(this.root);
+      await fsp.mkdir(scanRoot, { recursive: true });
+      const files = await walkStorage(scanRoot);
       const known = new Map<string, { id: number; status: string; size: number; mtime: number | null; sha: string | null }>();
       for (const row of this.db.all<Record<string, any>>(
         "SELECT id, rel_path, status, size, mtime_ms, sha256 FROM photos WHERE status IN ('active','missing')",
@@ -179,6 +197,9 @@ export class SyncService extends EventEmitter {
       }
       const present = new Set<string>(files.map((f) => f.relPath));
       for (const file of files) {
+        if (epoch !== this.epoch || this.root !== scanRoot) {
+          throw new Error('Thư mục lưu ảnh vừa thay đổi, đã dừng lần đồng bộ cũ.');
+        }
         const hit = known.get(file.relPath);
         if (hit) {
           if (hit.status === 'missing') {
@@ -199,6 +220,9 @@ export class SyncService extends EventEmitter {
         if (result === 'added' || result === 'unmatched') added++;
         else if (result === 'updated') updated++;
         if (result === 'unmatched') unmatched++;
+      }
+      if (epoch !== this.epoch || this.root !== scanRoot) {
+        throw new Error('Thư mục lưu ảnh vừa thay đổi, đã dừng lần đồng bộ cũ.');
       }
       for (const [rel, info] of known) {
         if (present.has(rel)) continue;

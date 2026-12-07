@@ -126,6 +126,10 @@ export function SettingsPage() {
     }
   }, [section]);
 
+  useEffect(() => {
+    setNetworkUrls(stats.network.accessUrls);
+  }, [stats.network.accessUrls.join('|')]);
+
   const dirty = (key: keyof AppSettings) => JSON.stringify(draft[key]) !== JSON.stringify(settings[key]);
   const patch = <K extends keyof AppSettings>(key: K, value: Partial<AppSettings[K]>) =>
     setDraft((d) => ({ ...d, [key]: { ...(d[key] as object), ...value } }));
@@ -691,7 +695,7 @@ export function SettingsPage() {
                       }
                     />
                     <span className="hint">
-                      Ví dụ: 192.168.1.0/24. Mặc định để trống sẽ chấp nhận toàn bộ mạng nội bộ, chặn Internet và chặn truy cập chéo từ ngoài.
+                      Ví dụ: 192.168.1.0/24. Chỉ nhận dải mạng riêng (10.x, 172.16–31.x, 192.168.x, 169.254.x). Để trống = toàn bộ mạng nội bộ; Internet luôn bị chặn.
                     </span>
                   </div>
                   <div className="info-box">

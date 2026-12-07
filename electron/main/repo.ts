@@ -748,6 +748,16 @@ export class Repo {
     );
   }
 
+  pruneHistory(): void {
+    const activityCutoff = new Date(Date.now() - 365 * 86400000).toISOString();
+    const syncCutoff = new Date(Date.now() - 90 * 86400000).toISOString();
+    this.db.run('DELETE FROM activity_log WHERE created_at < ?', [activityCutoff]);
+    this.db.run('DELETE FROM sync_log WHERE started_at < ?', [syncCutoff]);
+    // Keep notification history for a year so the shop can look back, but
+    // prevent it from growing without bound on long-running installs.
+    this.db.run('DELETE FROM notifications WHERE created_at < ?', [activityCutoff]);
+  }
+
   countByExt(): { ext: string; count: number }[] {
     return this.db
       .all<Record<string, any>>("SELECT ext, COUNT(*) c FROM photos WHERE status != 'deleted' GROUP BY ext ORDER BY c DESC")

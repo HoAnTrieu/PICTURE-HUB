@@ -40,6 +40,9 @@ export class ApiServer {
   private wss: WebSocketServer | null = null;
   private readonly deps: ServerDeps;
   private sessions = new Map<string, { customerId: number; expiresAt: number }>();
+  private sessionTimer: NodeJS.Timeout | null = null;
+  private wsHeartbeat: NodeJS.Timeout | null = null;
+  private previewActive = 0;
   private running = false;
   private urls: string[] = [];
   private lastError: string | null = null;
@@ -72,7 +75,8 @@ export class ApiServer {
     const app = Fastify({
       logger: false,
       trustProxy: false,
-      bodyLimit: uploadBodyLimit,
+      // JSON bodies stay small; binary uploads get their own parser/route limits.
+      bodyLimit: 2 * 1024 * 1024,
       https: { key: tls.key, cert: tls.cert },
       disableRequestLogging: true,
       requestTimeout: 120000,
@@ -104,6 +108,21 @@ export class ApiServer {
       const allowedHosts = ['localhost', '127.0.0.1', current.https.domain, ...lanAddresses().map((x) => x.address)].filter(Boolean);
       if (host && !allowedHosts.includes(host) && !/^\d+\.\d+\.\d+\.\d+$/.test(host)) {
         return reply.code(421).type('text/html; charset=utf-8').send(forbiddenHtml('Tên miền không hợp lệ.'));
+      }
+      // Do not let several phones hold large HEIC buffers at the same time.
+      if (req.url === '/api/preview/heic') {
+        if (this.previewActive >= 2) {
+          return reply.code(429).send({ error: 'Đang xử lý ảnh HEIC khác, vui lòng thử lại sau vài giây.' });
+        }
+        this.previewActive++;
+        let released = false;
+        const release = () => {
+          if (released) return;
+          released = true;
+          this.previewActive = Math.max(0, this.previewActive - 1);
+        };
+        reply.raw.once('finish', release);
+        reply.raw.once('close', release);
       }
     });
 
@@ -162,6 +181,7 @@ export class ApiServer {
       const ips = lanAddresses().map((x) => x.address);
       this.urls = accessUrls(cfg.https.domain, cfg.network.port, ips);
       this.attachWebSocket(app);
+      this.startSessionCleanup();
       this.deps.logger.info('server', `Customer Web: ${this.urls.join(', ')}`);
     } catch (err) {
       this.running = false;
@@ -171,12 +191,14 @@ export class ApiServer {
           : (err as Error).message;
       this.lastError = message;
       this.deps.logger.error('server', message);
+      await app.close().catch(() => undefined);
+      if (this.app === app) this.app = null;
       throw new Error(message);
     }
   }
 
   private registerPublic(app: FastifyInstance) {
-    app.get('/api/public-config', async () => {
+    app.get('/api/public-config', { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } }, async () => {
       const cfg = this.deps.settings.get();
       const config: PublicConfig = {
         brand: makeBrand(cfg.brand.name),
@@ -193,7 +215,7 @@ export class ApiServer {
 
     app.post<{ Body: { phone?: string } }>(
       '/api/identify',
-      { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } },
+      { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
       async (req, reply) => {
         if (this.deps.settings.get().network.paused) {
           return reply.code(503).send({ error: 'Tiệm đang tạm dừng nhận ảnh.' });
@@ -216,7 +238,7 @@ export class ApiServer {
 
     app.post<{ Body: { phone?: string; name?: string; email?: string } }>(
       '/api/register',
-      { config: { rateLimit: { max: 15, timeWindow: '1 minute' } } },
+      { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } },
       async (req, reply) => {
         if (this.deps.settings.get().network.paused) {
           return reply.code(503).send({ error: 'Tiệm đang tạm dừng nhận ảnh.' });
@@ -256,7 +278,7 @@ export class ApiServer {
           return reply.code(415).send({ error: 'Chỉ hỗ trợ xem trước ảnh HEIC.' });
         }
         try {
-          const jpeg = await this.deps.thumbs.heicPreview(buffer);
+          const jpeg = await this.deps.thumbs.heicPreview(buffer, 640);
           return reply.type('image/jpeg').header('Cache-Control', 'no-store').send(jpeg);
         } catch {
           return reply.code(422).send({ error: 'Không đọc được ảnh HEIC này.' });
@@ -287,7 +309,10 @@ export class ApiServer {
       },
     );
 
-    app.get<{ Params: { uploadId: string } }>('/api/uploads/:uploadId', async (req, reply) => {
+    app.get<{ Params: { uploadId: string } }>(
+      '/api/uploads/:uploadId',
+      { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } },
+      async (req, reply) => {
       try {
         return this.deps.uploads.getState(req.params.uploadId);
       } catch (err) {
@@ -337,13 +362,16 @@ export class ApiServer {
       }
     });
 
-    app.get<{ Params: { uploadId: string } }>('/api/receipt/:uploadId', async (req, reply) => {
+    app.get<{ Params: { uploadId: string } }>(
+      '/api/receipt/:uploadId',
+      { config: { rateLimit: { max: 120, timeWindow: '1 minute' } } },
+      async (req, reply) => {
       const receipt = this.deps.uploads.receipt(req.params.uploadId);
       if (!receipt) return reply.code(404).send({ error: 'Không tìm thấy lượt gửi.' });
       return receipt;
     });
 
-    app.get('/api/status', async () => {
+    app.get('/api/status', { config: { rateLimit: { max: 240, timeWindow: '1 minute' } } }, async () => {
       const cfg = this.deps.settings.get();
       return {
         paused: cfg.network.paused,
@@ -402,6 +430,23 @@ export class ApiServer {
     }));
   }
 
+  private startSessionCleanup() {
+    if (this.sessionTimer) return;
+    this.sessionTimer = setInterval(() => {
+      const now = Date.now();
+      for (const [token, session] of this.sessions) {
+        if (session.expiresAt < now) this.sessions.delete(token);
+      }
+      // Hard boundary against token flooding from a compromised LAN device.
+      while (this.sessions.size > 3000) {
+        const oldest = this.sessions.keys().next().value;
+        if (!oldest) break;
+        this.sessions.delete(oldest);
+      }
+    }, 10 * 60 * 1000);
+    this.sessionTimer.unref?.();
+  }
+
   private issueSession(customerId: number): string {
     const token = crypto.randomBytes(24).toString('hex');
     this.sessions.set(token, { customerId, expiresAt: Date.now() + SESSION_TTL });
@@ -447,7 +492,17 @@ export class ApiServer {
         socket.destroy();
       }
     });
+    type LiveSocket = WebSocket & { isAlive?: boolean; isAdmin?: boolean };
     wss.on('connection', (ws) => {
+      const live = ws as LiveSocket;
+      if (wss.clients.size > 100) {
+        live.close(1013, 'Too many connections');
+        return;
+      }
+      live.isAlive = true;
+      ws.on('pong', () => {
+        live.isAlive = true;
+      });
       ws.on('error', () => undefined);
       ws.send(
         JSON.stringify({
@@ -456,6 +511,27 @@ export class ApiServer {
         } satisfies AppEvent),
       );
       ws.send(JSON.stringify({ type: 'paused', paused: this.deps.settings.get().network.paused }));
+    });
+    this.wsHeartbeat = setInterval(() => {
+      for (const client of wss.clients) {
+        const live = client as LiveSocket;
+        if (live.isAlive === false) {
+          live.terminate();
+          continue;
+        }
+        live.isAlive = false;
+        try {
+          live.ping();
+        } catch {
+          live.terminate();
+        }
+      }
+    }, 30_000);
+    this.wsHeartbeat.unref?.();
+    wss.on('close', () => {
+      if (this.wss !== wss) return;
+      if (this.wsHeartbeat) clearInterval(this.wsHeartbeat);
+      this.wsHeartbeat = null;
     });
   }
 
@@ -476,6 +552,14 @@ export class ApiServer {
 
   async stop() {
     this.sessions.clear();
+    if (this.sessionTimer) {
+      clearInterval(this.sessionTimer);
+      this.sessionTimer = null;
+    }
+    if (this.wsHeartbeat) {
+      clearInterval(this.wsHeartbeat);
+      this.wsHeartbeat = null;
+    }
     if (this.wss) {
       for (const client of this.wss.clients) client.terminate();
       this.wss.close();

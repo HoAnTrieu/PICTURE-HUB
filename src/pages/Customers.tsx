@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -37,6 +37,7 @@ export function CustomersPage() {
   const [mergeSearch, setMergeSearch] = useState('');
   const [mergeList, setMergeList] = useState<Customer[]>([]);
   const [mergeTarget, setMergeTarget] = useState<Customer | null>(null);
+  const detailAliveRef = useRef<number | null>(null);
 
   useEffect(() => {
     const t = window.setTimeout(() => setDebounced(search.trim()), 300);
@@ -60,14 +61,16 @@ export function CustomersPage() {
   }, [debounced, tier, sort, statsVersion]);
 
   const openDetail = async (id: number) => {
+    detailAliveRef.current = id;
     setSelectedId(id);
     setDetail(null);
     try {
       const d = await window.hh.customers.get(id);
+      if (detailAliveRef.current !== id) return;
       setDetail(d);
       if (d) setForm({ name: d.name, email: d.email ?? '', notes: d.notes ?? '', tier: d.tier === 'vip' ? 'vip' : 'auto' });
     } catch (err) {
-      toast('error', (err as Error).message);
+      if (detailAliveRef.current === id) toast('error', (err as Error).message);
     }
   };
 
@@ -82,7 +85,7 @@ export function CustomersPage() {
         tier: form.tier,
       });
       const next = await window.hh.customers.get(detail.id);
-      setDetail(next);
+      if (detailAliveRef.current === detail.id) setDetail(next);
       toast('success', 'Đã lưu thông tin khách hàng.');
       void load();
     } catch (err) {
@@ -108,6 +111,7 @@ export function CustomersPage() {
       await window.hh.customers.merge(detail.id, mergeTarget.id);
       toast('success', `Đã hợp nhất vào hồ sơ ${mergeTarget.name}.`);
       setMergeOpen(false);
+      detailAliveRef.current = null;
       setSelectedId(null);
       setDetail(null);
       setMergeTarget(null);
@@ -240,6 +244,7 @@ export function CustomersPage() {
       <Drawer
         open={selectedId !== null}
         onClose={() => {
+          detailAliveRef.current = null;
           setSelectedId(null);
           setDetail(null);
         }}
@@ -388,6 +393,8 @@ export function CustomersPage() {
         onClose={() => {
           setMergeOpen(false);
           setMergeTarget(null);
+          setMergeList([]);
+          setMergeSearch('');
         }}
         title="Hợp nhất hồ sơ trùng"
         description={`Chọn hồ sơ đích để gộp “${detail?.name ?? ''}” vào. Lượt gửi và ảnh sẽ được chuyển sang hồ sơ đích.`}

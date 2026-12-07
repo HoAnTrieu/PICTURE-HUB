@@ -31,6 +31,9 @@ export class Logger {
     this.stream?.end();
     this.day = today;
     this.stream = fs.createWriteStream(path.join(this.dir, `app-${today}.log`), { flags: 'a' });
+    // A full/removed disk must never crash the whole application through the
+    // logger stream's 'error' event.
+    this.stream.on('error', () => undefined);
   }
 
   private write(level: Level, scope: string, message: unknown) {

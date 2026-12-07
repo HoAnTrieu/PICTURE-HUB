@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowUpRight,
   CalendarRange,
@@ -34,15 +34,18 @@ export function DashboardPage() {
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
   const [from, setFrom] = useState(isoDay(new Date(Date.now() - 29 * 86400000)));
   const [to, setTo] = useState(isoDay(new Date()));
+  const loadSeq = useRef(0);
 
   const load = async (opts?: { days?: number; from?: string; to?: string }) => {
+    const id = ++loadSeq.current;
     setLoading(true);
     try {
-      setData(await window.hh.app.dashboard(opts));
+      const next = await window.hh.app.dashboard(opts);
+      if (id === loadSeq.current) setData(next);
     } catch (err) {
-      toast('error', (err as Error).message, 'Không tải được tổng quan');
+      if (id === loadSeq.current) toast('error', (err as Error).message, 'Không tải được tổng quan');
     } finally {
-      setLoading(false);
+      if (id === loadSeq.current) setLoading(false);
     }
   };
 

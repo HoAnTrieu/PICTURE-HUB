@@ -123,15 +123,25 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
   const [theme, setThemeState] = useState<'light' | 'dark'>(() => applyThemeAttribute(boot.settings.appearance.theme));
   const popupTimer = useRef<number | null>(null);
   const statsTimer = useRef<number | null>(null);
+  const toastTimers = useRef(new Map<number, number>());
   const toastId = useRef(1);
 
   const toast = useCallback((kind: ToastItem['kind'], message: string, title?: string) => {
     const id = toastId.current++;
     setToasts((list) => [...list.slice(-3), { id, kind, message, title }]);
-    window.setTimeout(() => setToasts((list) => list.filter((t) => t.id !== id)), 4600);
+    const timer = window.setTimeout(() => {
+      toastTimers.current.delete(id);
+      setToasts((list) => list.filter((t) => t.id !== id));
+    }, 4600);
+    toastTimers.current.set(id, timer);
   }, []);
 
-  const dismissToast = useCallback((id: number) => setToasts((list) => list.filter((t) => t.id !== id)), []);
+  const dismissToast = useCallback((id: number) => {
+    const timer = toastTimers.current.get(id);
+    if (timer) window.clearTimeout(timer);
+    toastTimers.current.delete(id);
+    setToasts((list) => list.filter((t) => t.id !== id));
+  }, []);
 
   const refreshStats = useCallback(async () => {
     if (statsTimer.current) window.clearTimeout(statsTimer.current);
@@ -245,6 +255,16 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
     });
     return unsubscribe;
   }, [applySettings, refreshStats, settings, toast]);
+
+  useEffect(
+    () => () => {
+      if (statsTimer.current) window.clearTimeout(statsTimer.current);
+      if (popupTimer.current) window.clearTimeout(popupTimer.current);
+      for (const timer of toastTimers.current.values()) window.clearTimeout(timer);
+      toastTimers.current.clear();
+    },
+    [],
+  );
 
   const value = useMemo<AppContextValue>(
     () => ({

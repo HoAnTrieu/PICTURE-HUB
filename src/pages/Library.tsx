@@ -52,6 +52,7 @@ export function LibraryPage() {
   const [trashCount, setTrashCount] = useState(0);
   const offsetRef = useRef(0);
   const loadingRef = useRef(false);
+  const requestSeq = useRef(0);
 
   useEffect(() => {
     if (globalSearch) setSearch(globalSearch);
@@ -64,7 +65,8 @@ export function LibraryPage() {
 
   const load = useCallback(
     async (reset: boolean) => {
-      if (loadingRef.current) return;
+      if (!reset && loadingRef.current) return;
+      const seq = reset ? ++requestSeq.current : requestSeq.current;
       loadingRef.current = true;
       const offset = reset ? 0 : offsetRef.current;
       if (reset) {
@@ -76,6 +78,7 @@ export function LibraryPage() {
       try {
         if (tab === 'trash') {
           const list = await window.hh.photos.trashList();
+          if (seq !== requestSeq.current) return;
           setPhotos(list);
           setTotal(list.length);
           setTrashCount(list.length);
@@ -92,17 +95,20 @@ export function LibraryPage() {
             limit: PAGE_SIZE,
             offset,
           });
+          if (seq !== requestSeq.current) return;
           setPhotos((prev) => (reset ? page.items : [...prev, ...page.items]));
           setTotal(page.total);
           if (reset) setFormats(page.formats);
           offsetRef.current = offset + page.items.length;
         }
       } catch (err) {
-        toast('error', (err as Error).message, 'Không tải được thư viện');
+        if (seq === requestSeq.current) toast('error', (err as Error).message, 'Không tải được thư viện');
       } finally {
-        loadingRef.current = false;
-        setLoading(false);
-        setLoadingMore(false);
+        if (seq === requestSeq.current) {
+          loadingRef.current = false;
+          setLoading(false);
+          setLoadingMore(false);
+        }
       }
     },
     [tab, debounced, format, customerId, sort, from, to, toast],
@@ -607,7 +613,7 @@ function PhotoViewer({
         </button>
       </div>
       <div className="viewer-stage">
-        <img src={`hhmedia://photo/${photo.id}`} alt={photo.fileName} />
+        <img src={`hhmedia://preview/${photo.id}`} alt={photo.fileName} />
         <button className="viewer-nav prev" onClick={onPrev} disabled={index === 0} style={{ opacity: index === 0 ? 0.3 : 1 }}>
           <ArrowLeft size={20} />
         </button>

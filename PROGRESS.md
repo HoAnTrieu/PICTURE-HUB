@@ -21,7 +21,7 @@
 - Admin API: localhost 200, truy cập qua IP LAN 403: OK.
 - Thùng rác → phục hồi file: OK. Backup ZIP + đọc lại manifest/database: OK. QR PNG 2480×3508 + PDF A4: OK.
 - 50.000 ảnh DB: phân trang 286–334 ms, tìm kiếm 142–149 ms, tổng hợp 32–41 ms.
-- Tests: 30 pass / 0 fail (phone, brand, path traversal, CIDR, magic bytes, DB, merge, upload resume/idempotent, crash recovery, sync rename/missing, perf).
+- Tests: 32 pass / 0 fail (phone, brand, path traversal, CIDR, magic bytes, DB, merge, upload resume/idempotent, crash recovery, sync rename/missing, streaming backup restore, perf).
 - Installer: cài silent, chạy app packaged, cài đè (upgrade) giữ nguyên dữ liệu, gỡ cài đặt: OK.
 - Packaged app: admin + Customer Web + sharp thumbnail + SQLite + fonts + HTTPS server: OK.
 
@@ -52,6 +52,15 @@ tests                bun test
 scripts              build-main, make-icons, make-ico
 release/HungHUB-Setup-1.0.0.exe
 ```
+
+## Sửa lỗi & chống rò rỉ bộ nhớ (2026-12-08)
+
+- Customer Web: giải phóng `File` + toàn bộ blob URL ngay khi thành công/rời màn hình; chống race khi preview về sau khi ảnh đã bị xoá; preview JPG/PNG được thu nhỏ bằng canvas (không giữ bitmap gốc).
+- Admin: đóng drawer xoá chi tiết/ảnh; chống response cũ ghi đè (Submissions/Customers/Library/Dashboard); dọn timer toast/note/poll/debounce.
+- Server: giới hạn hàng đợi thumbnail + timeout job, serialize decode HEIC, bỏ decode HEIC chỉ để lấy kích thước; giới hạn 2 preview HEIC đồng thời, cắt JSON body 2 MB, heartbeat + trần 100 WebSocket, dọn session token định kỳ.
+- Backup/restore: bỏ `adm-zip` (nạp cả file vào RAM), thay bằng `yauzl` streaming, chống zip-slip, giới hạn 100k entry/50 GB giải nén.
+- Viewer admin dùng preview 1900px thay vì ảnh gốc; thumbnail/ảnh cũ, notification/activity/sync log được dọn định kỳ.
+- Đo lại: mở/đóng viewer 20 lần → heap main +0,5 MB; thêm/xoá 8 ảnh 3 vòng → blob URL sống = 0; upload 4 ảnh (gồm file 5 MB, chunk 4 MB) thành công → blob URL = 0.
 
 ## Lưu ý/rủi ro còn lại
 

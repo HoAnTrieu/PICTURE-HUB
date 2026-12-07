@@ -190,16 +190,26 @@ export function Topbar() {
           </span>
         </div>
         <button
-          className={`pill ${settings.network.paused ? 'danger' : 'success'}`}
+          className={`pill ${settings.network.paused || !stats.network.serverRunning ? 'danger' : 'success'}`}
           style={{ height: 36, cursor: 'pointer' }}
-          title={settings.network.paused ? 'Tiếp tục nhận ảnh' : 'Tạm dừng nhận ảnh'}
+          title={
+            !stats.network.serverRunning
+              ? 'Máy chủ chưa chạy — mở Cài đặt để kiểm tra'
+              : settings.network.paused
+                ? 'Tiếp tục nhận ảnh'
+                : 'Tạm dừng nhận ảnh'
+          }
           onClick={async () => {
-            const next = await window.hh.network.pause(!settings.network.paused);
-            toast('success', next.paused ? 'Đã tạm dừng nhận ảnh.' : 'Đã tiếp tục nhận ảnh.');
+            if (!stats.network.serverRunning) {
+              navigate('settings');
+              return;
+            }
+            await window.hh.network.pause(!settings.network.paused);
+            toast('success', !settings.network.paused ? 'Đã tạm dừng nhận ảnh.' : 'Đã tiếp tục nhận ảnh.');
           }}
         >
-          {settings.network.paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
-          {settings.network.paused ? 'Đang tạm dừng' : 'Đang nhận ảnh'}
+          {!stats.network.serverRunning ? <ShieldAlert size={14} /> : settings.network.paused ? <PlayCircle size={14} /> : <PauseCircle size={14} />}
+          {!stats.network.serverRunning ? 'Máy chủ lỗi' : settings.network.paused ? 'Đang tạm dừng' : 'Đang nhận ảnh'}
         </button>
         <button
           className={`pill ${stats.network.httpsSecure ? 'success' : 'gold'}`}
