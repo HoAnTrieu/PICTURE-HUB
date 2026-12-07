@@ -236,6 +236,7 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
         if (event.state.error) toast('error', event.state.error, 'Đồng bộ thư viện');
       } else if (event.type === 'network:changed') {
         setStats((s) => ({ ...s, network: event.network }));
+        setStatsVersion((v) => v + 1);
       } else if (event.type === 'toast') {
         toast(event.kind, event.message);
       } else if (event.type === 'navigate') {

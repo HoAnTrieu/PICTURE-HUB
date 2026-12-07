@@ -252,14 +252,28 @@ export class SettingsStore extends EventEmitter {
   }
 
   update(patch: SettingsPatch): AppSettings {
+    return this.applyUpdate(patch, false);
+  }
+
+  /**
+   * Persist internal bookkeeping (lastRunAt/timestamps) without firing a
+   * "settings changed" event. This avoids resetting an open Settings form.
+   */
+  updateQuiet(patch: SettingsPatch): AppSettings {
+    return this.applyUpdate(patch, true);
+  }
+
+  private applyUpdate(patch: SettingsPatch, quiet: boolean): AppSettings {
     const before = this.settings;
     const merged = deepMerge(this.settings, patch);
     const next = sanitizeSettings(merged, this.defaults);
     this.settings = next;
     this.persist();
-    this.emit('changed', next, before);
-    if (before.brand.name !== next.brand.name) {
-      this.emit('brand', next.brand.name, before.brand.name);
+    if (!quiet) {
+      this.emit('changed', next, before);
+      if (before.brand.name !== next.brand.name) {
+        this.emit('brand', next.brand.name, before.brand.name);
+      }
     }
     return next;
   }

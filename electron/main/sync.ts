@@ -250,7 +250,7 @@ export class SyncService extends EventEmitter {
         unmatched,
         logId,
       ]);
-      this.settings.update({ sync: { lastRunAt: this.state.lastRunAt } });
+      this.settings.updateQuiet({ sync: { lastRunAt: this.state.lastRunAt } });
       this.logger.info('sync', `Đồng bộ ${reason}: +${added} ~${updated} -${missing} ?${unmatched}`);
       this.emit('state', this.status());
       if (added || updated || missing) this.emit('changed');

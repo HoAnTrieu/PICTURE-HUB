@@ -325,15 +325,33 @@ function createTray() {
   tray.on('click', () => showWindow());
 }
 
-async function restartServer() {
-  try {
-    await server.stop();
-    await server.start();
-    broadcast({ type: 'network:changed', network: currentNetwork(settings, certs, server.isRunning, server.accessUrls) });
-  } catch (err) {
-    logger.error('server', (err as Error).message);
-    broadcast({ type: 'toast', kind: 'error', message: `Không khởi động được máy chủ: ${(err as Error).message}` });
+let restartPromise: Promise<void> | null = null;
+let restartAgain = false;
+
+async function restartServer(): Promise<void> {
+  if (restartPromise) {
+    restartAgain = true;
+    return restartPromise;
   }
+  restartPromise = (async () => {
+    try {
+      do {
+        restartAgain = false;
+        await server.stop();
+        try {
+          await server.start();
+        } catch (err) {
+          logger.error('server', (err as Error).message);
+          broadcast({ type: 'toast', kind: 'error', message: `Không khởi động được máy chủ: ${(err as Error).message}` });
+          break;
+        }
+      } while (restartAgain);
+      broadcast({ type: 'network:changed', network: currentNetwork(settings, certs, server.isRunning, server.accessUrls) });
+    } finally {
+      restartPromise = null;
+    }
+  })();
+  return restartPromise;
 }
 
 async function boot() {

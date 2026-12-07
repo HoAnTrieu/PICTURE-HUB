@@ -96,7 +96,7 @@ export class CertManager extends EventEmitter {
     this.keyPem = key;
     this.certPem = cert;
     this.meta = meta;
-    this.settings.update({
+    this.settings.updateQuiet({
       https: {
         lastIssuedAt: meta.issuedAt,
         expiresAt: meta.expiresAt,
@@ -119,11 +119,10 @@ export class CertManager extends EventEmitter {
     const valid = !!this.tls && !!meta && meta.mode === 'acme' && meta.domain === domain && days !== null && days > 0;
     if (valid) return;
     // Keep serving a matching self-signed certificate while ACME is pending.
+    // Certificate issuance itself is explicit (settings button) or performed
+    // by the scheduler, so a save cannot race a user-triggered request.
     if (!this.tls || meta?.mode !== 'selfsigned' || meta.domain !== domain) {
       await this.generateSelfSigned();
-    }
-    if (cfg.provider === 'cloudflare' && cfg.cloudflareToken) {
-      void this.issueAcme(false).catch(() => undefined);
     }
   }
 

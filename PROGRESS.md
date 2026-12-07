@@ -58,7 +58,8 @@ release/HungHUB-Setup-1.0.0.exe
 - Customer Web: giải phóng `File` + toàn bộ blob URL ngay khi thành công/rời màn hình; chống race khi preview về sau khi ảnh đã bị xoá; preview JPG/PNG được thu nhỏ bằng canvas (không giữ bitmap gốc).
 - Admin: đóng drawer xoá chi tiết/ảnh; chống response cũ ghi đè (Submissions/Customers/Library/Dashboard); dọn timer toast/note/poll/debounce.
 - Server: giới hạn hàng đợi thumbnail + timeout job, serialize decode HEIC, bỏ decode HEIC chỉ để lấy kích thước; giới hạn 2 preview HEIC đồng thời, cắt JSON body 2 MB, heartbeat + trần 100 WebSocket, dọn session token định kỳ.
-- Backup/restore: bỏ `adm-zip` (nạp cả file vào RAM), thay bằng `yauzl` streaming, chống zip-slip, giới hạn 100k entry/50 GB giải nén.
+- Backup/restore: bỏ `adm-zip` (nạp cả file vào RAM), thay bằng `yauzl` streaming, chống zip-slip, giới hạn 100k entry/50 GB giải nén; thay database qua file tạm + bản `pre-restore` để lỗi giữa chừng không mất dữ liệu.
+- Settings: cập nhật nền (lastRunAt/chứng chỉ) không còn reset form đang sửa; chứng chỉ tự ký được tạo lại khi đổi domain/chế độ; khôi phục onboarding đúng khi mở HTTPS.
 - Viewer admin dùng preview 1900px thay vì ảnh gốc; thumbnail/ảnh cũ, notification/activity/sync log được dọn định kỳ.
 - Đo lại: mở/đóng viewer 20 lần → heap main +0,5 MB; thêm/xoá 8 ảnh 3 vòng → blob URL sống = 0; upload 4 ảnh (gồm file 5 MB, chunk 4 MB) thành công → blob URL = 0.
 

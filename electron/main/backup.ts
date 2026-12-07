@@ -107,7 +107,7 @@ export class BackupService {
       }
 
       await fsp.rm(dbCopy, { force: true });
-      this.settings.update({ backup: { lastRunAt: new Date().toISOString() } });
+      this.settings.updateQuiet({ backup: { lastRunAt: new Date().toISOString() } });
       this.repo.log('backup.run', `Đã sao lưu dữ liệu: ${name}`);
       await this.prune();
       return { ok: true, path: target, message: `Đã sao lưu vào ${name}` };

@@ -84,9 +84,26 @@ export function SettingsPage() {
   const [networkUrls, setNetworkUrls] = useState<string[]>(stats.network.accessUrls);
   const pollRef = useRef<number | null>(null);
 
+  const settingsRef = useRef(settings);
   useEffect(() => {
-    setDraft(settings);
-    setBrandName(settings.brand.name);
+    const previous = settingsRef.current;
+    setDraft((current) => {
+      let changed = false;
+      const next = { ...current };
+      (Object.keys(settings) as (keyof AppSettings)[]).forEach((key) => {
+        // Keep unsaved edits in a section, but accept background updates
+        // (sync lastRunAt, certificate timestamps, etc.) in untouched ones.
+        if (JSON.stringify(current[key]) === JSON.stringify(previous[key])) {
+          if (JSON.stringify(next[key]) !== JSON.stringify(settings[key])) {
+            (next as Record<string, unknown>)[key] = settings[key];
+            changed = true;
+          }
+        }
+      });
+      return changed ? next : current;
+    });
+    setBrandName((name) => (name === previous.brand.name ? settings.brand.name : name));
+    settingsRef.current = settings;
   }, [settings]);
 
   useEffect(() => {
@@ -139,6 +156,7 @@ export function SettingsPage() {
     try {
       const next = await window.hh.settings.update({ [key]: draft[key] } as never);
       applySettings(next);
+      setDraft((current) => ({ ...current, [key]: next[key] }));
       if (!silent) toast('success', 'Đã lưu cài đặt.');
       return true;
     } catch (err) {
