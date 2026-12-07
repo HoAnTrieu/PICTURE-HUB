@@ -1,0 +1,32 @@
+{
+  "_comment": "Mẫu tham khảo. Hùng HUB cấu hình qua giao diện Settings; file này không tự động được nạp và không chứa bí mật.",
+  "storage": {
+    "root": "D:\\AnhCuaTiem"
+  },
+  "network": {
+    "port": 8443,
+    "allowedCidrs": ["192.168.1.0/24"],
+    "paused": false
+  },
+  "https": {
+    "mode": "acme",
+    "domain": "anh.tiemcuaban.vn",
+    "email": "lienhe@tiemcuaban.vn",
+    "provider": "cloudflare",
+    "cloudflareToken": "DAN_TOKEN_VAO_GIAO_DIEN_SETTINGS_KHONG_LUU_O_DAY",
+    "staging": false,
+    "autoRenew": true
+  },
+  "upload": {
+    "maxFileMb": 200,
+    "maxFiles": 60,
+    "chunkMb": 4
+  },
+  "backup": {
+    "folder": "D:\\BackupHungHUB",
+    "includePhotos": true,
+    "keep": 7,
+    "enabled": true,
+    "time": "02:00"
+  }
+}

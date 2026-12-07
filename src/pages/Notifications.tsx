@@ -3,18 +3,22 @@ import { Bell, BellOff, Check, CheckCheck, Inbox, RefreshCw } from 'lucide-react
 import type { Notification } from '../../electron/shared/types';
 import { useApp } from '../lib/state';
 import { fmtDateTime, timeAgo } from '../lib/format';
-import { EmptyState, Segmented, Spinner } from '../components/ui';
+import { EmptyState, ErrorBanner, Segmented, Spinner } from '../components/ui';
 
 export function NotificationsPage() {
   const { navigate, setFocusSubmission, refreshUnread, toast } = useApp();
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setItems(await window.hh.notifications.list());
+    } catch (err) {
+      setLoadError((err as Error).message);
     } finally {
       setLoading(false);
     }
@@ -62,6 +66,8 @@ export function NotificationsPage() {
           </button>
         </div>
       </div>
+
+      {loadError && <ErrorBanner message={loadError} onRetry={() => void load()} />}
 
       <div className="card">
         <div className="card-head" style={{ paddingBottom: 14 }}>

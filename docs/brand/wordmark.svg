@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-label="Hùng HUB">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD15C"/>
+      <stop offset="1" stop-color="#E3AD1D"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#F5C242" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#F5C242" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="640" height="180" rx="30" fill="#0B0B0C"/>
+  <circle cx="560" cy="34" r="140" fill="url(#glow)"/>
+  <text x="44" y="118" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="700" letter-spacing="-4" fill="#FFFFFF">Hùng</text>
+  <text x="290" y="116" font-family="Arial, 'Segoe UI', sans-serif" font-size="66" font-weight="800" letter-spacing="5" fill="url(#gold)">HUB</text>
+  <circle cx="562" cy="94" r="6" fill="#F5C242"/>
+</svg>

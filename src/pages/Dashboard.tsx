@@ -17,8 +17,9 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { DashboardStats } from '../../electron/shared/types';
+import { formatPhone } from '../../electron/shared/phone';
 import { ActivityChart } from '../components/Chart';
-import { Avatar, Modal, Segmented } from '../components/ui';
+import { Avatar, ErrorBanner, Modal, Segmented } from '../components/ui';
 import { useApp } from '../lib/state';
 import { fmtBytes, fmtDate, fmtNumber, greeting, isoDay, timeAgo } from '../lib/format';
 
@@ -30,6 +31,7 @@ export function DashboardPage() {
   const [range, setRange] = useState<Range>('30');
   const [data, setData] = useState<DashboardStats>(stats);
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [customOpen, setCustomOpen] = useState(false);
   const [customRange, setCustomRange] = useState<{ from: string; to: string } | null>(null);
   const [from, setFrom] = useState(isoDay(new Date(Date.now() - 29 * 86400000)));
@@ -39,11 +41,15 @@ export function DashboardPage() {
   const load = async (opts?: { days?: number; from?: string; to?: string }) => {
     const id = ++loadSeq.current;
     setLoading(true);
+    setLoadError(null);
     try {
       const next = await window.hh.app.dashboard(opts);
       if (id === loadSeq.current) setData(next);
     } catch (err) {
-      if (id === loadSeq.current) toast('error', (err as Error).message, 'Không tải được tổng quan');
+      if (id === loadSeq.current) {
+        setLoadError((err as Error).message);
+        toast('error', (err as Error).message, 'Không tải được tổng quan');
+      }
     } finally {
       if (id === loadSeq.current) setLoading(false);
     }
@@ -96,6 +102,8 @@ export function DashboardPage() {
           </button>
         </div>
       </div>
+
+      {loadError && <ErrorBanner message={`Không tải được số liệu mới nhất: ${loadError}`} onRetry={() => void load()} />}
 
       <div className="grid grid-4" style={{ marginBottom: 18 }}>
         <div className="kpi">
@@ -305,7 +313,7 @@ export function DashboardPage() {
                   <Avatar name={c.name} />
                   <div style={{ minWidth: 0 }}>
                     <b>{c.name}</b>
-                    <span style={{ display: 'block' }}>{c.phone}</span>
+                    <span style={{ display: 'block' }}>{formatPhone(c.phone)}</span>
                   </div>
                   <span className="num">{fmtNumber(c.photoCount)}</span>
                 </div>

@@ -17,7 +17,8 @@ import {
 import type { Customer, CustomerDetail, CustomerPage, CustomerTier } from '../../electron/shared/types';
 import { useApp } from '../lib/state';
 import { fmtDate, fmtDateTime, fmtNumber, timeAgo, tierLabel } from '../lib/format';
-import { Avatar, ConfirmDialog, Drawer, EmptyState, Modal, Segmented, Spinner, TierPill } from '../components/ui';
+import { formatPhone } from '../../electron/shared/phone';
+import { Avatar, ConfirmDialog, Drawer, EmptyState, ErrorBanner, Modal, Segmented, Spinner, TierPill } from '../components/ui';
 
 type TierTab = CustomerTier | 'all';
 
@@ -29,6 +30,7 @@ export function CustomersPage() {
   const [sort, setSort] = useState<'recent' | 'name' | 'photos'>('recent');
   const [data, setData] = useState<CustomerPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<CustomerDetail | null>(null);
   const [form, setForm] = useState({ name: '', email: '', notes: '', tier: 'auto' as 'auto' | 'vip' });
@@ -46,9 +48,11 @@ export function CustomersPage() {
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       setData(await window.hh.customers.list({ search: debounced || undefined, tier, sort, limit: 200, offset: 0 }));
     } catch (err) {
+      setLoadError((err as Error).message);
       toast('error', (err as Error).message, 'Không tải được khách hàng');
     } finally {
       setLoading(false);
@@ -148,6 +152,8 @@ export function CustomersPage() {
         </div>
       </div>
 
+      {loadError && <ErrorBanner message={loadError} onRetry={() => void load()} />}
+
       <div className="card">
         <div className="card-body" style={{ paddingBottom: 14 }}>
           <div className="tabs" style={{ marginBottom: 14 }}>
@@ -224,7 +230,7 @@ export function CustomersPage() {
                         </div>
                       </div>
                     </td>
-                    <td>{c.phone}</td>
+                    <td>{formatPhone(c.phone)}</td>
                     <td><TierPill tier={c.tier} /></td>
                     <td>{fmtNumber(c.submissionCount)}</td>
                     <td>{fmtNumber(c.photoCount)}</td>
@@ -249,7 +255,7 @@ export function CustomersPage() {
           setDetail(null);
         }}
         title={detail?.name || 'Hồ sơ khách hàng'}
-        description={detail ? `${detail.publicId} · ${detail.phone}` : 'Đang tải…'}
+        description={detail ? `${detail.publicId} · ${formatPhone(detail.phone)}` : 'Đang tải…'}
         footer={
           detail && (
             <>
@@ -427,7 +433,7 @@ export function CustomersPage() {
               <div style={{ flex: 1 }}>
                 <b>{c.name}</b>
                 <p>
-                  {c.phone} · {c.publicId} · {c.photoCount} ảnh
+                  {formatPhone(c.phone)} · {c.publicId} · {c.photoCount} ảnh
                 </p>
               </div>
               {mergeTarget?.id === c.id && <span className="pill gold">Đã chọn</span>}

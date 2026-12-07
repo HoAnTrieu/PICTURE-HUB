@@ -103,6 +103,20 @@ export function EmptyState({
   );
 }
 
+export function ErrorBanner({ message, onRetry }: { message: string; onRetry?: () => void }) {
+  return (
+    <div className="warn-box danger" style={{ marginBottom: 16 }}>
+      <AlertTriangle size={16} />
+      <span style={{ flex: 1 }}>{message}</span>
+      {onRetry && (
+        <button className="btn btn-sm" onClick={onRetry}>
+          Thử lại
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function Spinner({ size = 15 }: { size?: number }) {
   return <span className="spinner" style={{ width: size, height: size }} aria-label="Đang tải" />;
 }

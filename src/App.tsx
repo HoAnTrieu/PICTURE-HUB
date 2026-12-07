@@ -4,6 +4,7 @@ import { AppProvider, useApp } from './lib/state';
 import { Sidebar, Topbar, UploadPopup } from './components/Layout';
 import { Toasts } from './components/ui';
 import { Onboarding } from './components/Onboarding';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { DashboardPage } from './pages/Dashboard';
 import { SubmissionsPage } from './pages/Submissions';
 import { LibraryPage } from './pages/Library';
@@ -57,7 +58,9 @@ export function App() {
   }
   return (
     <AppProvider boot={boot}>
-      <Shell />
+      <ErrorBoundary>
+        <Shell />
+      </ErrorBoundary>
     </AppProvider>
   );
 }

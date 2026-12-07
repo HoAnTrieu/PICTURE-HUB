@@ -12,7 +12,11 @@ export function createDefaults(userData: string, pictures: string): AppSettings 
   return {
     brand: { name: DEFAULT_BRAND_NAME },
     appearance: { theme: 'light' },
-    storage: { root: path.join(pictures, 'PhotoHub') },
+    storage: {
+      root: process.env.HUNGHUB_STORAGE_ROOT
+        ? path.resolve(process.env.HUNGHUB_STORAGE_ROOT)
+        : path.join(pictures, 'PhotoHub'),
+    },
     upload: { maxFileMb: 200, maxFiles: 60, chunkMb: 4 },
     notifications: {
       enabled: true,
@@ -244,7 +248,15 @@ export class SettingsStore extends EventEmitter {
     }
     this.settings = sanitizeSettings(deepMerge(this.defaults, stored), this.defaults);
     this.persist();
-    fs.mkdirSync(this.settings.storage.root, { recursive: true });
+    try {
+      fs.mkdirSync(this.settings.storage.root, { recursive: true });
+    } catch {
+      // A removed external drive must not prevent the admin app from opening.
+      const fallback = path.join(userData, 'photos');
+      fs.mkdirSync(fallback, { recursive: true });
+      this.settings = { ...this.settings, storage: { root: fallback } };
+      this.persist();
+    }
   }
 
   get(): AppSettings {

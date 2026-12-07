@@ -1,126 +1,163 @@
-# Hùng HUB
+# <img src="docs/brand/wordmark.svg" width="360" alt="Hùng HUB">
 
-Phần mềm tiếp nhận ảnh, quản lý thư viện và khách hàng cho cửa hàng chụp ảnh, chạy hoàn toàn trên máy Windows của tiệm.
+**Tiếp nhận ảnh, thư viện ảnh và khách hàng cho cửa hàng chụp ảnh — chạy hoàn toàn trên máy Windows của tiệm.**
 
-- **Admin Desktop**: quản trị dashboard, lượt gửi, thư viện ảnh, khách hàng, QR, cài đặt.
-- **Customer Web**: khách quét QR, nhập số điện thoại, chọn ảnh và gửi — không cần cài ứng dụng.
-- Dữ liệu và ảnh nằm trên máy của tiệm. Không có cloud, không phí hằng tháng.
+Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viên nhận thông báo tức thì, quản lý ảnh gốc, khách hàng và đồng bộ với Windows Explorer — không cloud, không phí hằng tháng.
 
-## 1. Cài đặt
+[![Version](https://img.shields.io/badge/version-1.0.0-E5AD1C?style=flat-square)](CHANGELOG.md)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0B0B0C?style=flat-square)](#yêu-cầu-hệ-thống)
+[![Tests](https://img.shields.io/badge/tests-32%20passed-2F7D5C?style=flat-square)](tests)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)](https://www.electronjs.org/)
+[![License](https://img.shields.io/badge/license-All%20rights%20reserved-B23A2A?style=flat-square)](LICENSE)
 
-1. Chạy `release/HungHUB-Setup-1.0.0.exe`.
-2. Nếu Windows SmartScreen cảnh báo (bản chưa ký số), chọn **More info → Run anyway**.
-3. Chọn thư mục cài đặt (mặc định cài theo từng người dùng, không cần quyền Administrator).
-4. Mở ứng dụng, làm theo **thiết lập lần đầu**: chọn thư mục ảnh, đặt tên thương hiệu.
+> Ảnh trong tài liệu dùng dữ liệu mẫu, không phải khách hàng thật.
 
-Yêu cầu: Windows 10/11 64-bit. Khi máy hỏi firewall, hãy cho phép ứng dụng trên **Private network** để điện thoại trong Wi-Fi truy cập được.
+![Dashboard](docs/screenshots/dashboard-light.webp)
 
-## 2. Thiết lập nhanh
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/library.webp" alt="Thư viện ảnh"></td>
+    <td width="50%"><img src="docs/screenshots/customer-pick.webp" alt="Khách chọn ảnh trên điện thoại"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/qr-poster.webp" alt="Bảng QR"></td>
+    <td><img src="docs/screenshots/dashboard-dark.webp" alt="Giao diện tối"></td>
+  </tr>
+</table>
 
-1. **Cài đặt → Lưu trữ ảnh**: chọn ổ đĩa còn nhiều dung lượng (ví dụ `D:\AnhCuaTiem`). Ứng dụng tự tạo cấu trúc `ngày / tên-khách_sđt / giờ_mã-lượt / ảnh`.
-2. **QR & bảng in**: nhập SSID/mật khẩu Wi-Fi, tiêu đề, hướng dẫn, logo; bấm **Lưu**, rồi **PNG/PDF** để in.
-3. **Cài đặt → Mạng & Customer Web**: kiểm tra địa chỉ truy cập, ví dụ `https://192.168.1.5:8443`. Điện thoại phải kết nối cùng Wi-Fi.
-4. Thử gửi ảnh từ điện thoại. Ảnh mới sẽ hiện popup + thông báo trên desktop.
+## Tính năng chính
 
-## 3. Bật HTTPS thật cho iPhone (Let's Encrypt)
+- **Customer Web tối ưu điện thoại**: nhập SĐT, chào khách quen, chọn nhiều ảnh, xem trước, bỏ ảnh nhầm, tiến trình, thử lại và mã lượt gửi.
+- **Ảnh gốc, không nén**: JPG, PNG, WebP, AVIF, TIFF và **HEIC từ iPhone**; preview HEIC bằng decoder trên máy chủ.
+- **Upload bền vững**: chia gói, resume theo offset, idempotent, ghi file tạm rồi rename, tự phục hồi sau mất mạng/mất điện.
+- **Realtime**: popup ảnh mới kèm thumbnail, tên, SĐT, số ảnh, giờ; âm thanh tuỳ chỉnh; lịch sử thông báo.
+- **Dashboard**: số ảnh, lượt gửi, khách, chờ xử lý, dung lượng, trạng thái mạng/HTTPS/sync; biểu đồ ngày/tuần/tháng/tuỳ chọn.
+- **Thư viện**: virtualized cho thư viện lớn, thumbnail cache, tìm/lọc theo khách/ngày/định dạng, chọn nhiều, mở Explorer/app ngoài, xuất ảnh, thùng rác có phục hồi.
+- **Mini CRM**: hồ sơ tự tạo, lịch sử, phân loại mới/quay lại/thân thiết, ghi chú, chỉnh sửa, hợp nhất trùng, xuất CSV.
+- **Đồng bộ Explorer**: thêm/xoá/đổi tên/di chuyển file; ảnh chưa rõ chủ; file mất chỉ đánh dấu “thiếu”, không xoá hồ sơ/lịch sử.
+- **Settings & thương hiệu**: live preview, “Khôi phục mặc định”, đổi tên không ảnh hưởng DB/ảnh/URL/chứng chỉ; một nguồn cấu hình duy nhất.
+- **QR & bảng in**: QR Wi-Fi + QR HTTPS, logo/tiêu đề/hướng dẫn, xuất PNG 2480×3508 và PDF A4.
+- **HTTPS**: Let's Encrypt DNS-01 (Cloudflare hoặc DNS thủ công), tự gia hạn, cảnh báo hạn; self-signed có cảnh báo rõ cho dev.
+- **Vận hành**: sao lưu/khôi phục streaming, System Tray, khởi động cùng Windows, first-run wizard, nhật ký/chẩn đoán, cảnh báo dung lượng thấp.
 
-Customer Web bắt buộc HTTPS hợp lệ để Safari iPhone không cảnh báo. Ứng dụng dùng **DNS-01 challenge**, không cần mở cổng 80 ra Internet.
+## Cách hoạt động
 
-### Bạn cần chuẩn bị
+```mermaid
+flowchart LR
+  P[Điện thoại khách] -->|HTTPS LAN| W[Customer Web]
+  W -->|chunk upload| S[Fastify API<br/>trong Electron main]
+  S --> D[(SQLite WAL)]
+  S --> F[Thư mục ảnh<br/>ngày/khách/lượt]
+  F <-->|chokidar + reconcile| Y[Đồng bộ Explorer]
+  S -->|WebSocket/IPC| A[Admin Desktop]
+  A -->|duyệt ảnh, CRM, backup| D
+  A -->|ACME DNS-01| L[Let's Encrypt]
+```
 
-- Một **tên miền** (ví dụ `anh.tiemcuaban.vn`) quản lý DNS tại **Cloudflare** (hoặc thêm bản ghi thủ công).
-- Bản ghi **A**: `anh.tiemcuaban.vn` → **IP LAN của máy tính** (ví dụ `192.168.1.5`).
-- **Cloudflare API Token** với quyền:
-  - `Zone → Zone → Read`
-  - `Zone → DNS → Edit`
-- Nên đặt **DHCP reservation** cho máy tính để IP LAN không đổi.
+## Yêu cầu hệ thống
 
-### Thực hiện trong ứng dụng
+- Windows 10 1809+ hoặc Windows 11, 64-bit.
+- 4 GB RAM trở lên; khuyến nghị 8 GB nếu thư viện rất lớn.
+- Ổ đĩa còn trống cho ảnh; ứng dụng cảnh báo khi dung lượng thấp.
+- Cùng một mạng Wi-Fi/LAN với điện thoại khách.
+- Không cần cài Node.js, Python hay runtime phụ để dùng bản cài.
 
-1. **Cài đặt → HTTPS / TLS**.
-2. Chọn **Let's Encrypt**, nhập tên miền, email, chọn **Cloudflare**, dán API token.
-3. Bấm **Lưu cấu hình**, sau đó **Cấp / gia hạn tự động**.
-4. Chứng chỉ được lưu tại `%APPDATA%\HungHUB\certs`. Ứng dụng tự gia hạn khi còn ≤ 21 ngày và cảnh báo hạn dùng.
+## Cài đặt nhanh (người dùng cuối)
 
-Nếu không dùng Cloudflare: chọn **Thêm bản ghi thủ công**, bấm cấp chứng chỉ, thêm bản ghi TXT mà ứng dụng hiển thị vào DNS, rồi bấm **Xác minh**. Cách này cần lặp lại khi gia hạn.
+1. Tải `HungHUB-Setup-1.0.0.exe` từ `release/` hoặc GitHub Releases.
+2. Chạy installer. Nếu SmartScreen cảnh báo (bản chưa ký số), chọn **More info → Run anyway**.
+3. Mở ứng dụng và làm theo **thiết lập lần đầu**: chọn thư mục ảnh → đặt tên thương hiệu → kiểm tra HTTPS/Wi-Fi.
+4. Cho phép ứng dụng trên **Private network** khi Windows Firewall hỏi.
 
-### Lưu ý mạng
+Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.0.0-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
 
-- Router có thể bật **DNS rebinding protection** khiến tên miền trỏ về IP nội bộ bị chặn. Hãy tắt tính năng này cho tên miền của tiệm, hoặc dùng DNS nội bộ trỏ tên miền về máy chủ.
-- Mở firewall cho cổng **8443** (hoặc cổng bạn đặt) trên mạng Private.
-- Chỉ cho phép dải mạng nội bộ trong **Cài đặt → Mạng & Customer Web → Dải mạng được phép** (`192.168.1.0/24`…). Để trống = mọi dải mạng riêng.
-- **Chứng chỉ tự ký** chỉ dùng để thử nghiệm; iPhone sẽ cảnh báo. UI luôn hiển thị cảnh báo khi chưa có HTTPS hợp lệ.
+## Phát triển
 
-## 4. Dữ liệu, sao lưu, khôi phục
-
-| Loại | Đường dẫn |
-|---|---|
-| Database, cấu hình, log, chứng chỉ | `%APPDATA%\HungHUB` |
-| Ảnh gốc | Thư mục chọn trong Cài đặt (mặc định `Pictures\PhotoHub`) |
-| Bản sao lưu | `%APPDATA%\HungHUB\backups` hoặc thư mục bạn chọn |
-
-- **Sao lưu**: Cài đặt → Sao lưu & khôi phục → chọn thư mục, bật/tắt kèm ảnh gốc, bấm **Sao lưu ngay**. File `.zip` chứa database + cấu hình (+ ảnh nếu chọn).
-- **Khôi phục**: chọn bản sao lưu → **Khôi phục**. Ứng dụng kiểm tra file, thay database rồi tự khởi động lại. Nên sao lưu bản hiện tại trước.
-- **Nâng cấp**: chạy installer mới, cài đè. Dữ liệu trong `%APPDATA%` và thư mục ảnh được giữ nguyên.
-- **Gỡ cài đặt**: không tự xoá dữ liệu người dùng.
-
-## 5. Đồng bộ với Windows Explorer
-
-Thêm/xoá/đổi tên/di chuyển ảnh trực tiếp trong thư mục lưu trữ đều được phát hiện:
-
-- Ảnh thêm vào được đưa vào thư viện; nếu không rõ chủ, mở **Lượt gửi ảnh → chi tiết → Gán khách hàng**.
-- Ảnh bị xoá chỉ bị đánh dấu **thiếu file**; hồ sơ và lịch sử không bị xoá.
-- Đổi tên/di chuyển được nhận diện bằng nội dung (SHA-256) và kích thước.
-- Ảnh trùng nội dung vẫn được giữ, chỉ gắn nhãn “Trùng”.
-
-## 6. Xử lý sự cố
-
-| Hiện tượng | Cách xử lý |
-|---|---|
-| iPhone báo chứng chỉ không tin cậy | Chưa cấu hình Let's Encrypt thành công. Kiểm tra tên miền, bản ghi A, token, giờ hệ thống; xem trạng thái trong Cài đặt → HTTPS. |
-| Điện thoại không mở được trang | Cùng Wi-Fi chưa? Firewall Private? IP LAN đổi? Xem địa chỉ mới trong Cài đặt → Mạng. |
-| Cổng 8443 bị chiếm | Đổi cổng trong Cài đặt → Mạng; in lại QR. |
-| Không thấy ảnh mới | Kiểm tra popup/tắt thông báo; bấm Làm mới; kiểm tra thư mục lưu và đồng bộ. |
-| HEIC không xem trước được | Ứng dụng decode HEIC phía server; kiểm tra file còn nguyên, thử ảnh nhỏ hơn 48 MB. |
-| Mất điện khi đang gửi | Mở lại ứng dụng; file đã nhận được giữ, khách bấm **Thử lại** để gửi tiếp từ đúng vị trí. |
-| Quên mật khẩu Wi-Fi trên QR | Sửa trong QR & bảng in rồi in lại. |
-| Ứng dụng không mở | Kiểm tra Task Manager còn tiến trình cũ; khởi động lại máy; xem `%APPDATA%\HungHUB\logs`. |
-
-## 7. Bảo mật
-
-- Customer Web chỉ phục vụ trong dải mạng nội bộ; Admin API chỉ nhận từ `localhost`.
-- Khách chỉ có quyền gửi ảnh; không xem được thư viện hay dữ liệu người khác.
-- File upload được kiểm tra magic bytes; tên file được làm sạch; không ghi đè; chống path traversal.
-- Brand được validate, React escape, poster escape HTML; chống XSS.
-- Không mở dịch vụ ra Internet trừ khi bạn chủ động cấu hình.
-
-## 8. Phát triển & đóng gói
+Yêu cầu: **Bun** và **Git**. Stack không cần Python/Visual Studio Build Tools vì dùng `node:sqlite` và sharp N-API prebuilt.
 
 ```bash
 bun install
-bunx install-electron      # nếu thư mục node_modules/electron/dist chưa có
-bun run build              # main + admin + web
-bun run start              # chạy dev
-bun test                   # unit/integration tests
-bun run dist               # tạo installer trong release/
+bunx install-electron      # nếu node_modules/electron/dist chưa có
+bun run build              # main + admin + customer web
+bun run start              # chạy app
+bun run check              # typecheck + 32 tests
+bun run dist               # installer NSIS trong release/
 ```
 
-Cấu trúc chính:
+Script tiện dụng (double-click):
 
+- `scripts\setup-dev.bat` — kiểm tra môi trường dev, cài dependency, build và test.
+- `scripts\build-release.bat` — build installer + tạo ZIP triển khai + SHA-256.
+- `scripts\check-and-install.bat` — kiểm tra máy cửa hàng, firewall Private, runtime, rồi chạy installer.
+
+Cấu trúc:
+
+```text
+electron/main        DB, repo, settings, upload, sync, HTTPS, server, media, backup, IPC
+electron/preload     contextBridge API an toàn cho Admin
+electron/shared      types, phone, brand, paths
+src                  Admin Desktop (React + Vite)
+web                  Customer Web (React + Vite)
+tests                bun test
+scripts              build, icon, setup/install/release
+docs                 requirements, architecture, deployment, user guide, screenshots
 ```
-electron/main     db, repo, settings, uploads, sync, https, server, media, backup, ipc
-electron/preload  cầu nối API an toàn cho Admin
-electron/shared   types, phone, brand, paths
-src               Admin Desktop (React + Vite)
-web               Customer Web (React + Vite)
-tests             bun test
-scripts           build, icon, audit
-```
 
-## 9. Giới hạn đã biết
+## HTTPS thật cho iPhone
 
-- Bản cài chưa ký số nên SmartScreen có thể cảnh báo lần đầu.
-- ACME cần tên miền + DNS token; không thể cấp chứng chỉ cho địa chỉ IP nội bộ.
-- iPhone/Safari yêu cầu chứng chỉ hợp lệ; self-signed chỉ để thử.
-- Không có ứng dụng Android/iOS riêng — khách dùng trình duyệt.
-- Chưa hỗ trợ tự động mở cổng firewall/router (cần làm thủ công một lần).
+Xem hướng dẫn đầy đủ: **[docs/HTTPS-SETUP.md](docs/HTTPS-SETUP.md)**.
+
+Tóm tắt: trỏ bản ghi **A** của tên miền về **IP LAN** máy tiệm → tạo Cloudflare API token quyền `Zone:Read` + `DNS:Edit` → **Cài đặt → HTTPS/TLS** → chọn Let's Encrypt, nhập tên miền/email/token → **Cấp chứng chỉ**. Không cần mở cổng 80. Chứng chỉ tự gia hạn khi còn ≤ 21 ngày.
+
+- Self-signed chỉ dùng để thử; iPhone/Safari sẽ cảnh báo.
+- Router bật DNS rebinding protection có thể chặn tên miền trỏ về IP nội bộ — xem mục xử lý sự cố.
+- Nên đặt DHCP reservation để IP LAN không đổi.
+
+## Dữ liệu, sao lưu, khôi phục
+
+| Loại | Mặc định |
+|---|---|
+| Database, settings, log, chứng chỉ | `%APPDATA%\HungHUB` |
+| Ảnh gốc | `Pictures\PhotoHub` hoặc thư mục bạn chọn |
+| Backup | `%APPDATA%\HungHUB\backups` hoặc thư mục bạn chọn |
+
+- **Sao lưu**: Settings → Sao lưu & khôi phục → chọn thư mục, tuỳ chọn kèm ảnh gốc → **Sao lưu ngay**.
+- **Khôi phục**: chọn bản `.zip` → ứng dụng kiểm tra, thay database an toàn và khởi động lại. Bản DB cũ được giữ làm `*.pre-restore`.
+- **Nâng cấp**: chạy installer mới đè lên; dữ liệu trong `%APPDATA%` và thư mục ảnh được giữ nguyên.
+- **Gỡ cài đặt**: không xoá dữ liệu người dùng.
+
+## Tùy chỉnh thương hiệu
+
+Vào **Cài đặt → Thương hiệu**. Phần tên có thể đổi; chữ **HUB** màu vàng cố định. Có live preview desktop/điện thoại/bảng QR, giới hạn ký tự, chống XSS và nút khôi phục mặc định. Tên thương hiệu chỉ là dữ liệu hiển thị — không dùng làm khoá, đường dẫn hay định danh kỹ thuật, nên đổi tên không ảnh hưởng database, ảnh, URL hay chứng chỉ.
+
+## Xử lý sự cố
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| iPhone báo chứng chỉ không tin cậy | Kiểm tra tên miền, bản ghi A, token, giờ hệ thống; xem trạng thái trong Cài đặt → HTTPS. |
+| Điện thoại không mở được trang | Cùng Wi-Fi? Firewall Private? IP LAN đổi? Mở Cài đặt → Mạng để xem địa chỉ mới. |
+| Cổng 8443 bị chiếm | Đổi cổng trong Cài đặt → Mạng rồi in lại QR. |
+| Không thấy ảnh mới | Kiểm tra popup/thông báo, bấm Làm mới, kiểm tra thư mục ảnh và đồng bộ. |
+| HEIC không preview | File > 48 MB hoặc HEIC lỗi; ảnh vẫn có thể gửi và lưu gốc. |
+| Mất điện khi gửi | Mở lại app; khách bấm **Thử lại** để gửi tiếp đúng vị trí. |
+
+Chi tiết: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+
+## Tài liệu
+
+- [Yêu cầu sản phẩm](docs/REQUIREMENTS.md)
+- [Kiến trúc & quyết định kỹ thuật](docs/ARCHITECTURE.md)
+- [Triển khai, HTTPS, firewall](docs/DEPLOYMENT.md)
+- [Thiết lập HTTPS/ACME](docs/HTTPS-SETUP.md)
+- [Hướng dẫn nhân viên cửa hàng](docs/USER-GUIDE.md)
+- [Bảo mật](docs/SECURITY.md)
+- [Lịch sử thay đổi](CHANGELOG.md)
+- [Ghi chú phát triển](docs/DEVELOPMENT-NOTES.md)
+
+## Giấy phép
+
+**All rights reserved.** Xem [LICENSE](LICENSE). Repo được khởi tạo với một file MIT mặc định; chủ sở hữu đã chọn mô hình proprietary cho bản bàn giao này. Nếu muốn phát hành theo MIT, hãy quyết định lại và cập nhật `LICENSE` trước khi chia sẻ công khai.
+
+---
+
+<sub>Hùng HUB 1.0.0 · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>

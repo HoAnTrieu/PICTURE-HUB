@@ -10,6 +10,7 @@ import type { Logger } from './logger';
 import type { ThumbService } from './thumbnails';
 import { detectImageType, finalizeFile, hashFile } from './storage';
 import { safeJoin } from '../shared/paths';
+import { formatPhone } from '../shared/phone';
 import { makeBrand } from '../shared/brand';
 import type { Photo, SubmissionSummary, UploadFileInput, UploadState } from '../shared/types';
 
@@ -318,7 +319,7 @@ export class UploadService extends EventEmitter {
       const notification = this.repo.createNotification({
         submissionId: fresh.id,
         title: `Ảnh mới từ ${customer?.name || 'khách hàng'}`,
-        body: `${fresh.photoCount} ảnh · ${customer?.phone || 'chưa có SĐT'} · ${fresh.code}`,
+        body: `${fresh.photoCount} ảnh · ${customer ? formatPhone(customer.phone) : 'chưa có SĐT'} · ${fresh.code}`,
         photoCount: fresh.photoCount,
       });
       this.repo.log('upload.complete', `Nhận ${fresh.photoCount} ảnh từ ${customer?.name || 'khách'} (${fresh.code})`, {

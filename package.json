@@ -4,20 +4,33 @@
   "version": "1.0.0",
   "private": true,
   "description": "Hùng HUB - Quản lý tiếp nhận ảnh, thư viện ảnh và khách hàng cho cửa hàng chụp ảnh.",
-  "author": "Hùng HUB",
+  "author": "HoAnTrieu",
   "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HoAnTrieu/PICTURE-HUB.git"
+  },
+  "bugs": {
+    "url": "https://github.com/HoAnTrieu/PICTURE-HUB/issues"
+  },
+  "homepage": "https://github.com/HoAnTrieu/PICTURE-HUB#readme",
+  "keywords": ["photo", "studio", "electron", "vietnam", "local-first"],
   "main": "dist-electron/main.js",
   "scripts": {
-    "build:main": "node scripts/build-main.mjs",
+    "build:main": "bun scripts/build-main.mjs",
     "build:admin": "vite build --config vite.config.ts",
     "build:web": "vite build --config vite.web.config.ts",
-    "build": "npm run build:main && npm run build:admin && npm run build:web",
-    "start": "electron .",
-    "dev": "npm run build && electron .",
+    "build": "bun run build:main && bun run build:admin && bun run build:web",
+    "start": "bunx electron .",
+    "dev": "bun run build && bunx electron .",
     "test": "bun test tests",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "dist": "npm run build && electron-builder --win nsis",
-    "dist:dir": "npm run build && electron-builder --win --dir"
+    "check": "bun run typecheck && bun test",
+    "dist": "bun run build && electron-builder --win nsis",
+    "dist:dir": "bun run build && electron-builder --win --dir"
+  },
+  "engines": {
+    "node": ">=22.12.0"
   },
   "dependencies": {
     "@fastify/rate-limit": "^10.2.2",

@@ -1,12 +1,39 @@
+# Dependencies and build output
 node_modules/
-dist/
-dist-admin/
-dist-web/
-dist-electron/
-release/
-.tmp/
-test-data/
+/dist/
+/dist-admin/
+/dist-web/
+/dist-electron/
+/release/
+/coverage/
+/.nyc_output/
+
+# Runtime data (never commit)
+/test-data/
+/screenshots/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.pem
+*.key
+*.p12
+*.pfx
+*.csr
+certs/
+.env
+.env.*
+!.env.example
 *.log
+logs/
+
+# OS / editors
 .DS_Store
 Thumbs.db
-screenshots/
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
+*.tmp

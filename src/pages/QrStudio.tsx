@@ -26,11 +26,17 @@ export function QrStudioPage() {
   const [network, setNetwork] = useState<NetworkInfo>(stats.network);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadPayload = async () => {
-    const [p, n] = await Promise.all([window.hh.qr.data(), window.hh.network.info()]);
-    setPayload(p);
-    setNetwork(n);
+    try {
+      const [p, n] = await Promise.all([window.hh.qr.data(), window.hh.network.info()]);
+      setPayload(p);
+      setNetwork(n);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError((err as Error).message);
+    }
   };
 
   useEffect(() => {
@@ -112,6 +118,16 @@ export function QrStudioPage() {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div className="warn-box danger" style={{ marginBottom: 16 }}>
+          <AlertTriangle size={16} />
+          <span style={{ flex: 1 }}>Không tải được dữ liệu QR: {loadError}</span>
+          <button className="btn btn-sm" onClick={() => void loadPayload()}>
+            Thử lại
+          </button>
+        </div>
+      )}
 
       {!network.httpsSecure && (
         <div className="warn-box danger" style={{ marginBottom: 16 }}>

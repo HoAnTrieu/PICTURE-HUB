@@ -72,6 +72,30 @@ release/HungHUB-Setup-1.0.0.exe
 5. Firewall Windows cần cho phép Private network (README).
 6. Chưa audit screen reader toàn diện.
 
+## FINALIZE — Kiểm kê yêu cầu (đối chiếu code + chạy thử)
+
+| Mục REQUIREMENTS | Trạng thái | Ghi chú |
+|---|---|---|
+| 3 Nhận diện thương hiệu | Đạt | Wordmark Playfair + HUB vàng, Light/Dark, font Việt |
+| 3.1 Brand Customization | Đạt | 1 nguồn settings; live preview; restore; XSS/length/empty; không dùng làm path/URL/key |
+| 4 Trải nghiệm khách | Đạt | Phone/SĐT, chào khách cũ, HEIC, preview, bỏ ảnh, progress, retry, mã lượt gửi |
+| 5.1 Dashboard | Đạt | KPI, chart ngày/tuần/tháng/custom, recent, dung lượng, mạng/HTTPS/sync |
+| 5.2 Thông báo realtime | Đạt | Popup thumbnail/tên/SĐT/số ảnh/giờ, âm thanh, lịch sử, auto-dismiss |
+| 5.3 Lượt gửi | Đạt | Lọc trạng thái/ngày/tìm, ghi chú, gán khách, mở thư mục |
+| 5.4 Thư viện | Đạt | Virtualized, thumb cache, tìm/lọc khách/ngày/định dạng, multi-select, trash |
+| 5.5 Mini CRM | Đạt | Auto profile, tier, lịch sử, edit, merge, CSV |
+| 6 Lưu trữ ảnh | Đạt | Chọn ổ, cấu trúc ngày/khách/lượt, unique tên, SHA-256, low-space |
+| 7 SQLite | Đạt | WAL, migration, backup/restore streaming, integrity check |
+| 8 Đồng bộ Explorer | Đạt | Add/delete/rename/move, startup/manual/watch, missing không xóa hồ sơ, gán chủ |
+| 9 Mạng & QR | Đạt | IP/URL/hotspot, pause, QR Wi-Fi/access, logo/title, PNG/PDF |
+| 10 HTTPS & bảo mật | Đạt một phần | Self-signed chạy; ACME code/UI sẵn sàng nhưng chưa có domain/token thật; LAN/admin guard đã test |
+| 11 Settings | Đạt | Brand, storage, web, mạng, HTTPS, upload, notification, sync, backup, retention, startup, logs |
+| 12 Ổn định/hiệu năng | Đạt | 50k DB test; memory leak fixes; upload resume/crash recovery unit tests |
+| 13 Triển khai | Đạt | Installer, first-run, data tách, upgrade test; còn ký số (không bắt buộc) |
+
+- Đã sửa: nút QR ở About không làm gì; thiếu trạng thái lỗi ở Dashboard/Lượt gửi/Thư viện/Khách/Thông báo/QR; thiếu ErrorBoundary; im lặng khi mất mạng/cổng bị chiếm.
+- Còn phụ thuộc môi trường: chưa có iPhone/domain thật để test ACME; chưa có VM Windows sạch.
+
 ## Dữ liệu trên máy test
 
 Đã dọn dữ liệu kiểm thử khỏi database/thư mục ảnh, giữ nguyên dữ liệu người dùng thật hiện có. Bản sao an toàn trước khi dọn nằm trong `test-data/backup-before-clean/` (đã gitignore).

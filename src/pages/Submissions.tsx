@@ -15,7 +15,8 @@ import {
 import type { Customer, Photo, SubmissionPage, SubmissionStatus, SubmissionSummary } from '../../electron/shared/types';
 import { useApp } from '../lib/state';
 import { fmtBytes, fmtDate, fmtDateTime, fmtNumber, fmtTime, statusLabel, timeAgo } from '../lib/format';
-import { Drawer, EmptyState, Modal, Segmented, Spinner, StatusPill } from '../components/ui';
+import { formatPhone } from '../../electron/shared/phone';
+import { Drawer, EmptyState, ErrorBanner, Modal, Segmented, Spinner, StatusPill } from '../components/ui';
 
 type StatusTab = SubmissionStatus | 'all';
 
@@ -28,6 +29,7 @@ export function SubmissionsPage() {
   const [to, setTo] = useState('');
   const [data, setData] = useState<SubmissionPage | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [detail, setDetail] = useState<SubmissionSummary | null>(null);
   const [photos, setPhotos] = useState<Photo[]>([]);
@@ -60,6 +62,7 @@ export function SubmissionsPage() {
 
   const load = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const page = await window.hh.submissions.list({
         search: debounced || undefined,
@@ -71,6 +74,7 @@ export function SubmissionsPage() {
       });
       setData(page);
     } catch (err) {
+      setLoadError((err as Error).message);
       toast('error', (err as Error).message, 'Không tải được lượt gửi');
     } finally {
       setLoading(false);
@@ -175,6 +179,8 @@ export function SubmissionsPage() {
         </div>
       </div>
 
+      {loadError && <ErrorBanner message={loadError} onRetry={() => void load()} />}
+
       <div className="card">
         <div className="card-body" style={{ paddingBottom: 14 }}>
           <div className="toolbar">
@@ -262,7 +268,7 @@ export function SubmissionsPage() {
                         {s.customerName || 'Chưa xác định chủ'}
                         {s.duplicateCount > 0 && <span className="pill gold" style={{ height: 20 }}>{s.duplicateCount} trùng</span>}
                       </div>
-                      <div className="cell-sub">{s.customerPhone || 'Không có SĐT'}</div>
+                      <div className="cell-sub">{s.customerPhone ? formatPhone(s.customerPhone) : 'Không có SĐT'}</div>
                     </td>
                     <td>
                       <span style={{ fontWeight: 700 }}>{fmtNumber(s.photoCount)}</span>
@@ -302,7 +308,7 @@ export function SubmissionsPage() {
         }}
         width="wide"
         title={detail?.customerName || 'Chi tiết lượt gửi'}
-        description={detail ? `${detail.code} · ${fmtDateTime(detail.createdAt)}${detail.customerPhone ? ` · ${detail.customerPhone}` : ''}` : 'Đang tải…'}
+        description={detail ? `${detail.code} · ${fmtDateTime(detail.createdAt)}${detail.customerPhone ? ` · ${formatPhone(detail.customerPhone)}` : ''}` : 'Đang tải…'}
         footer={
           detail && (
             <>
@@ -471,7 +477,7 @@ export function SubmissionsPage() {
               <div style={{ flex: 1 }}>
                 <b>{c.name}</b>
                 <p>
-                  {c.phone} · {c.publicId} · {c.photoCount} ảnh
+                  {c.phone && formatPhone(c.phone)} · {c.publicId} · {c.photoCount} ảnh
                 </p>
               </div>
               {assignTarget?.id === c.id && <span className="pill gold">Đã chọn</span>}

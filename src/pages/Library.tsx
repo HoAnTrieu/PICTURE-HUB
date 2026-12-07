@@ -19,9 +19,10 @@ import {
   X,
 } from 'lucide-react';
 import type { Customer, Photo, PhotoPage } from '../../electron/shared/types';
+import { formatPhone } from '../../electron/shared/phone';
 import { useApp } from '../lib/state';
 import { fmtBytes, fmtDateTime, fmtNumber } from '../lib/format';
-import { ConfirmDialog, EmptyState, Spinner } from '../components/ui';
+import { ConfirmDialog, EmptyState, ErrorBanner, Spinner } from '../components/ui';
 
 type Tab = 'active' | 'missing' | 'trash';
 type Sort = 'newest' | 'oldest' | 'name' | 'size';
@@ -44,6 +45,7 @@ export function LibraryPage() {
   const [formats, setFormats] = useState<{ ext: string; count: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [lastIndex, setLastIndex] = useState<number | null>(null);
   const [viewerIndex, setViewerIndex] = useState<number | null>(null);
@@ -71,6 +73,7 @@ export function LibraryPage() {
       const offset = reset ? 0 : offsetRef.current;
       if (reset) {
         setLoading(true);
+        setLoadError(null);
         setSelected(new Set());
       } else {
         setLoadingMore(true);
@@ -102,7 +105,10 @@ export function LibraryPage() {
           offsetRef.current = offset + page.items.length;
         }
       } catch (err) {
-        if (seq === requestSeq.current) toast('error', (err as Error).message, 'Không tải được thư viện');
+        if (seq === requestSeq.current) {
+          setLoadError((err as Error).message);
+          toast('error', (err as Error).message, 'Không tải được thư viện');
+        }
       } finally {
         if (seq === requestSeq.current) {
           loadingRef.current = false;
@@ -236,6 +242,8 @@ export function LibraryPage() {
         </div>
       </div>
 
+      {loadError && <ErrorBanner message={loadError} onRetry={() => void load(true)} />}
+
       <div className="card" style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
         <div className="card-body" style={{ paddingBottom: 12 }}>
           <div className="tabs" style={{ marginBottom: 12 }}>
@@ -278,7 +286,7 @@ export function LibraryPage() {
                   <option value="">Mọi khách hàng</option>
                   {customers.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} · {c.phone}
+                      {c.name} · {formatPhone(c.phone)}
                     </option>
                   ))}
                 </select>
@@ -463,8 +471,9 @@ function VirtualPhotoGrid({
 
   const min = 188;
   const gap = 14;
-  const cols = Math.max(1, Math.floor((width + gap) / (min + gap)));
-  const tile = (width - gap * (cols - 1)) / cols;
+  const contentWidth = Math.max(0, width - gap * 2);
+  const cols = Math.max(1, Math.floor((contentWidth + gap) / (min + gap)));
+  const tile = (contentWidth - gap * (cols - 1)) / cols;
   const rowH = tile + gap;
   const rows = Math.ceil(photos.length / cols);
   const startRow = Math.max(0, Math.floor(scrollTop / rowH) - 2);

@@ -18,6 +18,7 @@ import {
   Palette,
   Play,
   Power,
+  QrCode,
   RefreshCw,
   Save,
   ScrollText,
@@ -30,7 +31,6 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { AppSettings, BackupEntry, DiagnosticInfo, HttpsStatus } from '../../electron/shared/types';
-import type { QrPayload } from '../../electron/shared/api';
 import { useApp, playNotificationSound } from '../lib/state';
 import { validateBrandName, BRAND_MAX_LENGTH } from '../../electron/shared/brand';
 import { Wordmark } from '../components/Wordmark';
@@ -69,7 +69,7 @@ const SECTIONS: { key: SectionKey; label: string; icon: React.ReactNode }[] = [
 ];
 
 export function SettingsPage() {
-  const { settings, applySettings, toast, stats, brand, reloadBootstrap, boot } = useApp();
+  const { settings, applySettings, toast, stats, brand, reloadBootstrap, boot, navigate } = useApp();
   const [section, setSection] = useState<SectionKey>('brand');
   const [draft, setDraft] = useState<AppSettings>(settings);
   const [brandName, setBrandName] = useState(settings.brand.name);
@@ -80,7 +80,6 @@ export function SettingsPage() {
   const [restoreTarget, setRestoreTarget] = useState<BackupEntry | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticInfo | null>(null);
   const [logs, setLogs] = useState<{ at: string; level: string; scope: string; message: string }[]>([]);
-  const [qrPreview, setQrPreview] = useState<QrPayload | null>(null);
   const [networkUrls, setNetworkUrls] = useState<string[]>(stats.network.accessUrls);
   const pollRef = useRef<number | null>(null);
 
@@ -109,7 +108,6 @@ export function SettingsPage() {
   useEffect(() => {
     void window.hh.https.status().then(setHttpsStatus).catch(() => undefined);
     void window.hh.network.info().then((n) => setNetworkUrls(n.accessUrls)).catch(() => undefined);
-    void window.hh.qr.data().then(setQrPreview).catch(() => undefined);
   }, []);
 
   const refreshHttps = async () => {
@@ -136,12 +134,14 @@ export function SettingsPage() {
   }, [httpsStatus?.issuing, httpsStatus?.pendingManual]);
 
   useEffect(() => {
-    if (section === 'backup') void window.hh.backup.list().then(setBackups);
-    if (section === 'logs') {
-      void window.hh.app.logs(200).then(setLogs);
-      void window.hh.app.diagnostics().then(setDiagnostics);
+    if (section === 'backup') {
+      void window.hh.backup.list().then(setBackups).catch((err) => toast('error', (err as Error).message));
     }
-  }, [section]);
+    if (section === 'logs') {
+      void window.hh.app.logs(200).then(setLogs).catch((err) => toast('error', (err as Error).message));
+      void window.hh.app.diagnostics().then(setDiagnostics).catch((err) => toast('error', (err as Error).message));
+    }
+  }, [section, toast]);
 
   useEffect(() => {
     setNetworkUrls(stats.network.accessUrls);
@@ -1280,8 +1280,8 @@ export function SettingsPage() {
                   <button className="btn" onClick={() => void window.hh.system.openDataFolder()}>
                     <FolderOpen size={15} /> Mở thư mục dữ liệu
                   </button>
-                  <button className="btn" onClick={() => void window.hh.qr.data().then(setQrPreview)}>
-                    <QrCodeMini qr={qrPreview} />
+                  <button className="btn" onClick={() => navigate('qr')}>
+                    <QrCode size={15} /> Mở QR &amp; bảng in
                   </button>
                 </div>
               </div>
@@ -1331,10 +1331,4 @@ function CertBadge({ status }: { status: HttpsStatus | null }) {
   );
 }
 
-function QrCodeMini({ qr }: { qr: QrPayload | null }) {
-  return (
-    <span className="row" style={{ gap: 6 }}>
-      {qr?.accessQr ? <img src={qr.accessQr} alt="" style={{ width: 16, height: 16 }} /> : <Info size={14} />} Xem bản QR
-    </span>
-  );
-}
+

@@ -69,6 +69,7 @@ let backup: BackupService;
 let timers: NodeJS.Timeout[] = [];
 let lastServerConfig = '';
 let lastLanSignature = '';
+let lastOnline = true;
 
 function paths(): AppPaths {
   const userData = app.getPath('userData');
@@ -356,17 +357,17 @@ async function restartServer(): Promise<void> {
 
 async function boot() {
   const p = paths();
+  fs.mkdirSync(p.logs, { recursive: true });
+  logger = new Logger(p.logs);
   try {
-    await BackupService.applyPending(p.userData, p.db, (msg) => console.log(`[restore] ${msg}`));
+    await BackupService.applyPending(p.userData, p.db, (msg) => logger.info('restore', msg));
   } catch {
     /* ignore */
   }
   fs.mkdirSync(path.dirname(p.db), { recursive: true });
   fs.mkdirSync(p.thumbnails, { recursive: true });
-  fs.mkdirSync(p.logs, { recursive: true });
   fs.mkdirSync(p.backup, { recursive: true });
 
-  logger = new Logger(p.logs);
   db = new Db(p.db);
   repo = new Repo(db);
   settings = new SettingsStore(db, p.userData, app.getPath('pictures'));
@@ -429,6 +430,13 @@ async function boot() {
     await server.start();
   } catch (err) {
     logger.error('server', (err as Error).message);
+    setTimeout(() => {
+      broadcast({
+        type: 'toast',
+        kind: 'error',
+        message: `Customer Web chưa chạy: ${(err as Error).message}`,
+      });
+    }, 7000);
   }
 
   setTimeout(() => {
@@ -570,7 +578,21 @@ function scheduleJobs() {
           void certs.generateSelfSigned().catch(() => undefined);
         }
         const url = network.accessUrls[0];
-        if (url) broadcast({ type: 'toast', kind: 'info', message: `Địa chỉ mạng đã thay đổi: ${url}` });
+        if (!network.online) {
+          if (lastOnline) {
+            broadcast({
+              type: 'toast',
+              kind: 'error',
+              message: 'Không phát hiện kết nối mạng LAN. Điện thoại có thể không truy cập được Customer Web.',
+            });
+          }
+          lastOnline = false;
+        } else if (!lastOnline) {
+          lastOnline = true;
+          broadcast({ type: 'toast', kind: 'success', message: `Đã kết nối lại mạng LAN${url ? `: ${url}` : ''}` });
+        } else if (url) {
+          broadcast({ type: 'toast', kind: 'info', message: `Địa chỉ mạng đã thay đổi: ${url}` });
+        }
       }
     }, 20 * 1000),
   );
