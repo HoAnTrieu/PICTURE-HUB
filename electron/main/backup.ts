@@ -172,11 +172,26 @@ export class BackupService {
       const pending = JSON.parse(await fsp.readFile(pendingFile, 'utf8')) as PendingRestore;
       const dbFile = path.join(pending.tempDir, 'database.sqlite');
       if (!fs.existsSync(dbFile)) throw new Error('Thiếu database trong thư mục khôi phục.');
-      for (const suffix of ['', '-wal', '-shm']) {
+      await fsp.mkdir(path.dirname(dbPath), { recursive: true });
+      const staged = `${dbPath}.restore-${Date.now()}`;
+      await fsp.copyFile(dbFile, staged);
+      for (const suffix of ['-wal', '-shm']) {
         await fsp.rm(`${dbPath}${suffix}`, { force: true }).catch(() => undefined);
       }
-      await fsp.mkdir(path.dirname(dbPath), { recursive: true });
-      await fsp.copyFile(dbFile, dbPath);
+      const previous = `${dbPath}.pre-restore`;
+      if (fs.existsSync(dbPath)) {
+        await fsp.rm(previous, { force: true }).catch(() => undefined);
+        await fsp.rename(dbPath, previous);
+        try {
+          await fsp.rename(staged, dbPath);
+        } catch (swapError) {
+          // Put the old database back if the staged file cannot be activated.
+          await fsp.rename(previous, dbPath).catch(() => undefined);
+          throw swapError;
+        }
+      } else {
+        await fsp.rename(staged, dbPath);
+      }
       const manifestPath = path.join(pending.tempDir, 'manifest.json');
       let storageRoot = '';
       if (fs.existsSync(manifestPath)) {

@@ -156,7 +156,9 @@ export function Onboarding() {
               <div className="row" style={{ marginTop: 18 }}>
                 <button
                   className="btn"
-                  onClick={() => {
+                  onClick={async () => {
+                    const next = await window.hh.settings.update({ firstRun: { completed: true } });
+                    applySettings(next);
                     setShowOnboarding(false);
                     navigate('settings');
                   }}

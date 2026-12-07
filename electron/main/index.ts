@@ -452,7 +452,7 @@ async function boot() {
       void sync.restart();
     }
     if (next.startup.openAtLogin !== prev.startup.openAtLogin) applyLoginItem();
-    if (next.https.mode === 'acme' && next.https.domain) {
+    if (JSON.stringify(next.https) !== JSON.stringify(prev.https)) {
       void certs.ensure();
     }
     if (next.appearance.theme !== prev.appearance.theme) updateChrome();

@@ -107,23 +107,24 @@ export class CertManager extends EventEmitter {
 
   async ensure() {
     const cfg = this.settings.get().https;
-    if (cfg.mode === 'acme' && cfg.domain) {
-      const meta = this.meta;
-      const days = this.daysLeft();
-      const valid = !!this.tls && !!meta && meta.mode === 'acme' && meta.domain === cfg.domain && days !== null && days > 0;
-      if (valid) return;
-      // No usable ACME cert yet: keep serving self-signed while trying.
-      if (!this.tls || days === null || days <= 0) await this.generateSelfSigned();
-      if (cfg.provider === 'cloudflare' && cfg.cloudflareToken) {
-        void this.issueAcme(false).catch(() => undefined);
-      }
+    const domain = cfg.domain || '';
+    const meta = this.meta;
+    const days = this.daysLeft();
+    const selfSignedMode = cfg.mode === 'selfsigned' || !domain;
+    if (selfSignedMode) {
+      const matches = !!this.tls && meta?.mode === 'selfsigned' && meta.domain === domain;
+      if (!matches) await this.generateSelfSigned();
       return;
     }
-    if (this.meta?.mode === 'acme' && cfg.mode === 'selfsigned') {
+    const valid = !!this.tls && !!meta && meta.mode === 'acme' && meta.domain === domain && days !== null && days > 0;
+    if (valid) return;
+    // Keep serving a matching self-signed certificate while ACME is pending.
+    if (!this.tls || meta?.mode !== 'selfsigned' || meta.domain !== domain) {
       await this.generateSelfSigned();
-      return;
     }
-    if (!this.tls) await this.generateSelfSigned();
+    if (cfg.provider === 'cloudflare' && cfg.cloudflareToken) {
+      void this.issueAcme(false).catch(() => undefined);
+    }
   }
 
   async generateSelfSigned() {

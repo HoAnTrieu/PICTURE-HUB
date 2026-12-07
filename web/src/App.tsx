@@ -123,6 +123,7 @@ export function App() {
   const itemsRef = useRef<Item[]>([]);
   const liveIdsRef = useRef<Set<string>>(new Set());
   const previewUrlsRef = useRef<Set<string>>(new Set());
+  const previewByFileIdRef = useRef<Map<string, string>>(new Map());
   const previewGeneration = useRef(0);
   const uploadBusyRef = useRef(false);
 
@@ -162,6 +163,7 @@ export function App() {
       previewGeneration.current++;
       for (const url of previewUrlsRef.current) URL.revokeObjectURL(url);
       previewUrlsRef.current.clear();
+      previewByFileIdRef.current.clear();
       liveIdsRef.current.clear();
     },
     [],
@@ -258,6 +260,7 @@ export function App() {
     previewGeneration.current++;
     for (const url of previewUrlsRef.current) URL.revokeObjectURL(url);
     previewUrlsRef.current.clear();
+    previewByFileIdRef.current.clear();
     itemsRef.current = [];
     liveIdsRef.current.clear();
     setItems([]);
@@ -307,15 +310,17 @@ export function App() {
         continue;
       }
       previewUrlsRef.current.add(preview);
+      previewByFileIdRef.current.set(item.fileId, preview);
       setItems((prev) => prev.map((x) => (x.fileId === item.fileId ? { ...x, preview } : x)));
     }
   };
 
   const removeItem = (id: string) => {
-    const target = itemsRef.current.find((i) => i.fileId === id);
-    if (target?.preview) {
-      URL.revokeObjectURL(target.preview);
-      previewUrlsRef.current.delete(target.preview);
+    const preview = previewByFileIdRef.current.get(id) ?? itemsRef.current.find((i) => i.fileId === id)?.preview;
+    if (preview) {
+      URL.revokeObjectURL(preview);
+      previewUrlsRef.current.delete(preview);
+      previewByFileIdRef.current.delete(id);
     }
     liveIdsRef.current.delete(id);
     setItems((prev) => prev.filter((i) => i.fileId !== id));
@@ -413,8 +418,17 @@ export function App() {
       clearItems();
     } catch (err) {
       const e = err as ApiError;
-      if (e.status === 503) setUploadError('Tiệm đang tạm dừng nhận ảnh. Vui lòng thử lại sau.');
-      else setUploadError(e.message);
+      if (e.status === 401) {
+        clearItems();
+        setSession(null);
+        setStage('phone');
+        setError('Phiên làm việc đã hết. Vui lòng nhập lại số điện thoại và chọn lại ảnh.');
+        setUploadError(null);
+      } else if (e.status === 503) {
+        setUploadError('Tiệm đang tạm dừng nhận ảnh. Vui lòng thử lại sau.');
+      } else {
+        setUploadError(e.message);
+      }
     } finally {
       uploadBusyRef.current = false;
     }
