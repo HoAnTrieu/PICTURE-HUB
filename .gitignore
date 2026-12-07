@@ -1,7 +1,8 @@
 node_modules/
 dist/
-dist-electron/
+dist-admin/
 dist-web/
+dist-electron/
 release/
 .tmp/
 test-data/

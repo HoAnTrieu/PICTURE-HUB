@@ -18,7 +18,7 @@ export function ActivityChart({ data, mode = 'day' }: { data: SeriesPoint[]; mod
     mode === 'week'
       ? `Tuần ${date.slice(8)}/${date.slice(5, 7)}`
       : mode === 'month'
-        ? `Tháng ${Number(date.slice(5, 7))}`
+        ? `Tháng ${Number(date.slice(5, 7))}/${date.slice(2, 4)}`
         : dayLabel(date);
 
   const { points, subPoints, max, subMax, ticks } = useMemo(() => {

@@ -231,8 +231,16 @@ export function registerIpc(ctx: IpcContext) {
 
   ipcMain.handle('customers:list', async (_e, q) => repo.listCustomers(q ?? {}));
   ipcMain.handle('customers:get', async (_e, id: number) => repo.getCustomerDetail(id));
-  ipcMain.handle('customers:update', async (_e, id: number, patch) => repo.updateCustomer(id, patch ?? {}));
-  ipcMain.handle('customers:merge', async (_e, sourceId: number, targetId: number) => repo.mergeCustomers(sourceId, targetId));
+  ipcMain.handle('customers:update', async (_e, id: number, patch) => {
+    const result = repo.updateCustomer(id, patch ?? {});
+    ctx.broadcast({ type: 'stats:changed' });
+    return result;
+  });
+  ipcMain.handle('customers:merge', async (_e, sourceId: number, targetId: number) => {
+    const result = repo.mergeCustomers(sourceId, targetId);
+    ctx.broadcast({ type: 'stats:changed' });
+    return result;
+  });
   ipcMain.handle('customers:export', async () => {
     const list = repo.exportCustomers();
     const win = requireWindow(ctx);

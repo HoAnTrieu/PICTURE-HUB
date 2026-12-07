@@ -18,7 +18,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react';
-import type { Photo, PhotoPage } from '../../electron/shared/types';
+import type { Customer, Photo, PhotoPage } from '../../electron/shared/types';
 import { useApp } from '../lib/state';
 import { fmtBytes, fmtDateTime, fmtNumber } from '../lib/format';
 import { ConfirmDialog, EmptyState, Spinner } from '../components/ui';
@@ -34,6 +34,8 @@ export function LibraryPage() {
   const [search, setSearch] = useState(globalSearch);
   const [debounced, setDebounced] = useState(globalSearch);
   const [format, setFormat] = useState('all');
+  const [customerId, setCustomerId] = useState<number | undefined>(undefined);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [sort, setSort] = useState<Sort>('newest');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -82,6 +84,7 @@ export function LibraryPage() {
           const page: PhotoPage = await window.hh.photos.list({
             search: debounced || undefined,
             format,
+            customerId,
             sort,
             status: tab,
             from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
@@ -102,13 +105,20 @@ export function LibraryPage() {
         setLoadingMore(false);
       }
     },
-    [tab, debounced, format, sort, from, to, toast],
+    [tab, debounced, format, customerId, sort, from, to, toast],
   );
 
   useEffect(() => {
     void load(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, debounced, format, sort, from, to]);
+  }, [tab, debounced, format, customerId, sort, from, to]);
+
+  useEffect(() => {
+    void window.hh.customers
+      .list({ limit: 200, offset: 0, sort: 'recent' })
+      .then((res) => setCustomers(res.items))
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     if (statsVersion > 0) {
@@ -250,6 +260,19 @@ export function LibraryPage() {
                   {formats.map((f) => (
                     <option key={f.ext} value={f.ext}>
                       {f.ext.toUpperCase()} ({f.count})
+                    </option>
+                  ))}
+                </select>
+                <select
+                  className="select"
+                  style={{ width: 180, height: 38 }}
+                  value={customerId ?? ''}
+                  onChange={(e) => setCustomerId(e.target.value ? Number(e.target.value) : undefined)}
+                >
+                  <option value="">Mọi khách hàng</option>
+                  {customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} · {c.phone}
                     </option>
                   ))}
                 </select>

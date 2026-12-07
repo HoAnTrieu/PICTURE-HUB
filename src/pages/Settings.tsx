@@ -672,7 +672,10 @@ export function SettingsPage() {
                       <span className="hint">Mặc định 8443. Đổi cổng sẽ làm địa chỉ trong mã QR cũ không còn dùng được.</span>
                     </div>
                     <div className="field">
-                      <label>IP LAN hiện tại</label>
+                      <label>
+                        IP LAN hiện tại
+                        {stats.network.hotspot && <span className="pill gold">Hotspot Windows</span>}
+                      </label>
                       <input className="input mono" readOnly value={stats.network.lanIps.join(', ') || 'Chưa có mạng LAN'} />
                     </div>
                   </div>

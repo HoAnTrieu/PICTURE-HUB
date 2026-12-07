@@ -21,6 +21,7 @@ export function currentNetwork(
     accessUrls: urls,
     primaryUrl: urls[0] ?? '',
     online: ips.length > 0,
+    hotspot: ips.some((ip) => ip.startsWith('192.168.137.')),
     paused: cfg.network.paused,
     serverRunning,
     httpsMode: httpsStatus.mode,

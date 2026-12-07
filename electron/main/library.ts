@@ -90,7 +90,10 @@ export class LibraryService extends EventEmitter {
       }
     }
     for (const sub of affected) this.repo.refreshSubmissionCounters(sub);
-    if (restored) this.repo.log('photo.restore', `Đã phục hồi ${restored} ảnh`);
+    if (restored) {
+      this.repo.log('photo.restore', `Đã phục hồi ${restored} ảnh`);
+      this.emit('changed');
+    }
     return { restored };
   }
 
@@ -114,7 +117,10 @@ export class LibraryService extends EventEmitter {
       this.thumbs.invalidate(row.id);
       deleted++;
     }
-    if (deleted) this.repo.log('photo.empty_trash', `Đã xóa vĩnh viễn ${deleted} ảnh trong thùng rác`);
+    if (deleted) {
+      this.repo.log('photo.empty_trash', `Đã xóa vĩnh viễn ${deleted} ảnh trong thùng rác`);
+      this.emit('changed');
+    }
     return { deleted };
   }
 

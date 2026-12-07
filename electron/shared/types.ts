@@ -175,6 +175,7 @@ export interface NetworkInfo {
   accessUrls: string[];
   primaryUrl: string;
   online: boolean;
+  hotspot: boolean;
   paused: boolean;
   serverRunning: boolean;
   httpsMode: 'selfsigned' | 'acme';

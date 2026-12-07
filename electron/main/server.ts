@@ -68,10 +68,11 @@ export class ApiServer {
     if (!fs.existsSync(path.join(webDir, 'index.html'))) {
       this.deps.logger.warn('server', `Chưa có Customer Web tại ${webDir}`);
     }
+    const uploadBodyLimit = Math.max(48, cfg.upload.chunkMb + 2) * 1024 * 1024;
     const app = Fastify({
       logger: false,
       trustProxy: false,
-      bodyLimit: Math.max(8, cfg.upload.chunkMb) * 1024 * 1024 + 2 * 1024 * 1024,
+      bodyLimit: uploadBodyLimit,
       https: { key: tls.key, cert: tls.cert },
       disableRequestLogging: true,
       requestTimeout: 120000,
@@ -80,7 +81,7 @@ export class ApiServer {
 
     app.addContentTypeParser(
       'application/octet-stream',
-      { parseAs: 'buffer', bodyLimit: cfg.upload.chunkMb * 1024 * 1024 + 1024 * 1024 },
+      { parseAs: 'buffer', bodyLimit: uploadBodyLimit },
       (_req, body, done) => done(null, body),
     );
 

@@ -227,7 +227,7 @@ function createSplash() {
   const playfair = `${font('playfair-vi.woff2')}${'|'}${font('playfair-latin.woff2')}`;
   const [bvpVi, bvpLat] = bvp800.split('|');
   const [pfVi, pfLat] = playfair.split('|');
-  const html = `<!doctype html><html><head><meta charset="utf-8"><style>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:"><style>
   @font-face{font-family:BVP;font-weight:800;src:url(data:font/woff2;base64,${bvpVi}) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+1EA0-1EF9}
   @font-face{font-family:BVP;font-weight:800;src:url(data:font/woff2;base64,${bvpLat}) format('woff2')}
   @font-face{font-family:PF;font-weight:700;src:url(data:font/woff2;base64,${pfVi}) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+1EA0-1EF9}
@@ -438,7 +438,7 @@ async function boot() {
     }
     if (next.storage.root !== prev.storage.root) {
       void fs.promises.mkdir(next.storage.root, { recursive: true }).then(() => sync.restart());
-    } else if (next.sync.watch !== prev.sync.watch) {
+    } else if (next.sync.watch !== prev.sync.watch || next.sync.enabled !== prev.sync.enabled) {
       void sync.restart();
     }
     if (next.startup.openAtLogin !== prev.startup.openAtLogin) applyLoginItem();
@@ -469,6 +469,7 @@ async function boot() {
 
   sync.on('state', (state) => broadcast({ type: 'sync:state', state }));
   sync.on('changed', () => broadcast({ type: 'stats:changed' }));
+  library.on('changed', () => broadcast({ type: 'stats:changed' }));
 
   if (settings.get().sync.enabled) {
     await sync.start();
@@ -492,6 +493,9 @@ async function boot() {
     setTimeout(() => {
       void certs.ensure();
     }, 4000);
+    setTimeout(() => {
+      void certs.autoRenew();
+    }, 12000);
   }
 }
 
@@ -509,7 +513,8 @@ function scheduleJobs() {
       const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
       const cfg = settings.get();
       if (!cfg.backup.enabled || cfg.backup.time !== hhmm) return;
-      if (cfg.backup.lastRunAt && cfg.backup.lastRunAt.slice(0, 10) === now.toISOString().slice(0, 10)) return;
+      const last = cfg.backup.lastRunAt ? new Date(cfg.backup.lastRunAt) : null;
+      if (last && last.toDateString() === now.toDateString()) return;
       void backup.run().then((res) => {
         if (res.ok) broadcast({ type: 'toast', kind: 'success', message: res.message });
       });
@@ -531,6 +536,10 @@ function scheduleJobs() {
         broadcast({ type: 'network:changed', network });
         broadcast({ type: 'stats:changed' });
         updateChrome();
+        if (settings.get().https.mode === 'selfsigned') {
+          // Keep the development certificate in sync with the LAN address.
+          void certs.generateSelfSigned().catch(() => undefined);
+        }
         const url = network.accessUrls[0];
         if (url) broadcast({ type: 'toast', kind: 'info', message: `Địa chỉ mạng đã thay đổi: ${url}` });
       }

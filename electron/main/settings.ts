@@ -2,7 +2,7 @@ import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppSettings, SettingsPatch, ThemeMode } from '../shared/types';
-import { DEFAULT_PORT } from '../shared/types';
+import { DEFAULT_BRAND_NAME, DEFAULT_PORT } from '../shared/types';
 import { validateBrandName } from '../shared/brand';
 import type { Db } from './db';
 
@@ -10,7 +10,7 @@ const SETTINGS_KEY = 'app.settings.v1';
 
 export function createDefaults(userData: string, pictures: string): AppSettings {
   return {
-    brand: { name: 'Hùng' },
+    brand: { name: DEFAULT_BRAND_NAME },
     appearance: { theme: 'light' },
     storage: { root: path.join(pictures, 'PhotoHub') },
     upload: { maxFileMb: 200, maxFiles: 60, chunkMb: 4 },
@@ -81,6 +81,19 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
 
 const CIDR = /^(\d{1,3}\.){3}\d{1,3}\/\d{1,2}$/;
 
+function isPrivateCidr(cidr: string): boolean {
+  const [base, bitsRaw] = cidr.split('/');
+  const bits = Number(bitsRaw);
+  const parts = base.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) return false;
+  if (!Number.isInteger(bits) || bits < 8 || bits > 32) return false;
+  if (parts[0] === 10) return true;
+  if (parts[0] === 192 && parts[1] === 168) return true;
+  if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+  if (parts[0] === 169 && parts[1] === 254) return true;
+  return false;
+}
+
 export function sanitizeSettings(input: AppSettings, fallback: AppSettings): AppSettings {
   const d = fallback;
   const brand = validateBrandName(input.brand?.name);
@@ -110,7 +123,7 @@ export function sanitizeSettings(input: AppSettings, fallback: AppSettings): App
     ? input.network.allowedCidrs
         .filter((x): x is string => typeof x === 'string')
         .map((x) => x.trim())
-        .filter((x) => CIDR.test(x))
+        .filter((x) => CIDR.test(x) && isPrivateCidr(x))
         .slice(0, 20)
     : [];
 

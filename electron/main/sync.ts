@@ -49,7 +49,7 @@ export class SyncService extends EventEmitter {
 
   async start() {
     const cfg = this.settings.get();
-    if (!cfg.sync.watch) return;
+    if (!cfg.sync.enabled || !cfg.sync.watch) return;
     await this.stop();
     try {
       this.watcher = chokidar.watch(this.root, {
@@ -185,12 +185,12 @@ export class SyncService extends EventEmitter {
             this.repo.updatePhotoPath(hit.id, file.relPath, path.basename(file.relPath), file.size, file.mtimeMs);
             updated++;
           } else if (hit.size !== file.size || (hit.mtime != null && Math.abs(hit.mtime - file.mtimeMs) > 1500)) {
-            this.db.run('UPDATE photos SET size = ?, mtime_ms = ?, updated_at = ? WHERE id = ?', [
-              file.size,
-              file.mtimeMs,
-              new Date().toISOString(),
-              hit.id,
-            ]);
+            const sha = await hashFile(file.absPath).catch(() => null);
+            const duplicateOfId = sha ? this.repo.findDuplicate(sha, hit.id) : null;
+            this.db.run(
+              'UPDATE photos SET size = ?, mtime_ms = ?, sha256 = COALESCE(?, sha256), duplicate_of_id = ?, updated_at = ? WHERE id = ?',
+              [file.size, file.mtimeMs, sha, duplicateOfId, new Date().toISOString(), hit.id],
+            );
             updated++;
           }
           continue;
@@ -262,19 +262,30 @@ export class SyncService extends EventEmitter {
     present?: Set<string>,
   ): Promise<'added' | 'updated' | 'unmatched' | 'skipped'> {
     const existing = this.repo.getPhotoByRelPath(relPath);
-    if (existing) {
-      if (existing.status !== 'active') {
-        this.repo.updatePhotoPath(existing.id, relPath, path.basename(relPath), pre?.size ?? existing.size, pre?.mtimeMs ?? 0);
-        return 'updated';
-      }
-      return 'skipped';
-    }
     const stat = pre ?? {
       relPath,
       absPath,
       size: (await fsp.stat(absPath)).size,
       mtimeMs: Math.round((await fsp.stat(absPath)).mtimeMs),
     };
+    if (existing) {
+      if (existing.status !== 'active') {
+        this.repo.updatePhotoPath(existing.id, relPath, path.basename(relPath), stat.size, stat.mtimeMs);
+        return 'updated';
+      }
+      const current = this.db.get<{ mtime_ms: number | null }>('SELECT mtime_ms FROM photos WHERE id = ?', [existing.id]);
+      const unchanged =
+        existing.size === stat.size &&
+        (current?.mtime_ms == null || Math.abs(Number(current.mtime_ms) - stat.mtimeMs) <= 1500);
+      if (unchanged) return 'skipped';
+      const sha = await hashFile(absPath).catch(() => null);
+      const duplicateOfId = sha ? this.repo.findDuplicate(sha, existing.id) : null;
+      this.db.run(
+        'UPDATE photos SET size = ?, mtime_ms = ?, sha256 = COALESCE(?, sha256), duplicate_of_id = ?, updated_at = ? WHERE id = ?',
+        [stat.size, stat.mtimeMs, sha, duplicateOfId, new Date().toISOString(), existing.id],
+      );
+      return 'updated';
+    }
     const detected = await detectImageType(absPath);
     if (!detected) return 'skipped';
 

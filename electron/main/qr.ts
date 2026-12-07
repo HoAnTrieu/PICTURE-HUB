@@ -94,6 +94,10 @@ export function buildPosterHtml(data: PosterData): string {
   const wifiConfigured = !!q.ssid.trim();
   const title = q.title || `Gửi ảnh cho ${brand.full}`;
   const logoSrc = q.logoDataUrl ? `<img class="logo" src="${q.logoDataUrl}" alt="">` : '';
+  const brandLength = Array.from(brand.name).length;
+  const brandScale = Math.min(1, 8 / Math.max(8, brandLength));
+  const brandSize = Math.max(38, Math.round(66 * brandScale));
+  const brandHubSize = Math.max(30, Math.round(52 * brandScale));
 
   return `<!doctype html><html lang="vi"><head><meta charset="utf-8">
 <style>
@@ -107,8 +111,8 @@ body{position:relative;overflow:hidden}
   radial-gradient(700px 400px at 0% 100%, rgba(11,11,12,.06), transparent 60%);pointer-events:none}
 header,main,footer{position:relative;z-index:1}
 header{display:flex;align-items:center;justify-content:space-between;padding-bottom:26px;border-bottom:1.5px solid rgba(11,11,12,.14)}
-.brand{display:flex;align-items:baseline;gap:12px;font-family:Playfair,Georgia,serif;font-weight:700;font-size:66px;letter-spacing:-2px;line-height:1}
-.brand b{font-family:BVP,sans-serif;font-weight:800;font-size:52px;letter-spacing:5px;color:${accent};-webkit-text-stroke:1.2px rgba(11,11,12,.16)}
+.brand{display:flex;align-items:baseline;gap:12px;font-family:Playfair,Georgia,serif;font-weight:700;font-size:${brandSize}px;letter-spacing:-2px;line-height:1;max-width:760px;white-space:nowrap;overflow:hidden}
+.brand b{font-family:BVP,sans-serif;font-weight:800;font-size:${brandHubSize}px;letter-spacing:5px;color:#F5C242;-webkit-text-stroke:1.2px rgba(11,11,12,.16);flex:0 0 auto}
 .studio{font-size:14px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:rgba(11,11,12,.5);text-align:right;line-height:1.6}
 main{flex:1;padding-top:48px;display:flex;flex-direction:column;justify-content:space-between}
 .hero{display:flex;flex-direction:column}

@@ -59,12 +59,14 @@ afterEach(() => {
 });
 
 async function createUpload(files: { name: string; buffer: Buffer }[], uploadId = id()) {
+  const manifest = files.map((f) => ({ fileId: id(), name: f.name, size: f.buffer.length, type: 'image/png' }));
   const state = await uploads.start({
     uploadId,
     customerId: repo.findCustomerByPhone('0901234567')!.id,
-    files: files.map((f) => ({ fileId: id(), name: f.name, size: f.buffer.length, type: 'image/png' })),
+    files: manifest,
   });
-  return { uploadId, state, buffers: files };
+  const byId = new Map<string, Buffer>(manifest.map((m, i) => [m.fileId, files[i].buffer]));
+  return { uploadId, state, buffers: state.files.map((f) => byId.get(f.fileId)!) };
 }
 
 async function sendAll(uploadId: string, files: { fileId: string; name: string; size: number }[], buffers: Buffer[]) {
@@ -80,13 +82,13 @@ async function sendAll(uploadId: string, files: { fileId: string; name: string; 
 
 describe('upload pipeline', () => {
   test('accepts chunks, resumes by offset, stores the original and is idempotent', async () => {
-    const { uploadId, state } = await createUpload([
+    const { uploadId, state, buffers } = await createUpload([
       { name: 'Ảnh đẹp.PNG', buffer: png },
       { name: 'Ảnh đẹp.PNG', buffer: Buffer.concat([png, Buffer.from([1, 2, 3])]) },
     ]);
     expect(state.files.length).toBe(2);
     const files = state.files;
-    await sendAll(uploadId, files, [png, Buffer.concat([png, Buffer.from([1, 2, 3])])]);
+    await sendAll(uploadId, files, buffers);
     const res = await uploads.completeUpload(uploadId);
     expect(res.submission.photoCount).toBe(2);
     expect(res.submission.code).toBe('HH0001');
@@ -124,10 +126,10 @@ describe('upload pipeline', () => {
 
   test('flags duplicate content but keeps both files', async () => {
     const first = await createUpload([{ name: 'one.png', buffer: png }]);
-    await sendAll(first.uploadId, first.state.files, [png]);
+    await sendAll(first.uploadId, first.state.files, first.buffers);
     await uploads.completeUpload(first.uploadId);
     const second = await createUpload([{ name: 'two.png', buffer: png }]);
-    await sendAll(second.uploadId, second.state.files, [png]);
+    await sendAll(second.uploadId, second.state.files, second.buffers);
     await uploads.completeUpload(second.uploadId);
     const all = repo.listPhotos({ status: 'active', limit: 20, offset: 0 });
     expect(all.total).toBe(2);
