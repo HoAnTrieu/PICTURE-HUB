@@ -715,6 +715,10 @@ html[data-theme='dark'] .btn-primary:hover {
   gap: 12px;
   padding: 18px 20px 0;
 }
+.card-head > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
 .card-title {
   font-size: 14.5px;
   font-weight: 700;
@@ -1362,7 +1366,7 @@ html[data-theme='dark'] .toast {
   position: fixed;
   top: 70px;
   right: 24px;
-  width: 360px;
+  width: min(380px, calc(100vw - 48px));
   max-height: calc(100vh - 100px);
   background: var(--surface);
   border: 1px solid var(--line);
@@ -1383,6 +1387,7 @@ html[data-theme='dark'] .toast {
 }
 .notif-pop-head b {
   font-size: 13px;
+  white-space: nowrap;
 }
 .notif-pop-foot {
   display: flex;
@@ -1816,6 +1821,7 @@ html[data-theme='dark'] .toast {
   --p: 0;
   width: 84px;
   height: 84px;
+  flex: 0 0 84px;
   border-radius: 50%;
   background: conic-gradient(var(--gold) calc(var(--p) * 1%), var(--surface-3) 0);
   display: grid;

@@ -108,11 +108,12 @@ release/HungHUB-Setup-1.0.0.exe
 - Bản packaged đã chạy lại sau build cuối: tiêu đề đúng, server HTTPS 200, first-run = true, storage override hoạt động.
 - Chưa tạo GitHub Release tự động: máy không có `gh` CLI/token. Tạo Release thủ công từ tag `v1.0.0`, đính kèm installer + ZIP.
 
-## RC v1.1.1-rc.2 (2026-12-08)
+## RC v1.1.1-rc.3 (2026-12-08)
 
 - Phạm vi: chỉ rà/vá, không thêm tính năng. Đã sửa blocker bảo mật `@fastify/static` (8.3.0 → 11.0.0, high path traversal) và blocker upload WebP EBUSY trên Windows (validate buffer trước rename), hiển thị lý do lỗi từng file.
-- Build sạch từ `dist/release/dist-*` đã xóa; 46 test pass/0 fail; typecheck sạch. Installer `1.1.1-rc.2` cài silent, nâng cấp giữ hash DB, uninstall giữ DB, reinstall OK; first-run wizard OK với userData cô lập.
+- Build sạch từ `dist/release/dist-*` đã xóa; 46 test pass/0 fail; typecheck sạch. Installer `1.1.1-rc.3` cài silent, nâng cấp giữ hash DB, uninstall giữ DB, reinstall OK; first-run wizard OK với userData cô lập.
 - Loại source map khỏi `dist-electron` và mọi `*.map` khỏi app.asar/installer; runtime VC++ đóng gói trong deploy ZIP.
+- RC3: thêm nút X/Đóng + click ngoài/Escape cho popup chuông (portal toàn cửa sổ); cố định ring dung lượng 84×84 và ellipsis đường dẫn dài, không biến dạng khi resize.
 - Kiểm thử thực tế trên máy hiện tại: khách mới/cũ, JPG/PNG/WebP, popup + mark-read + badge, ICO client + JPG giả server, file hợp lệ cùng lượt, brand đổi/restore + Customer Web, QR PNG 2482×3509 + PDF, trash/restore, pause 503, backup, sync add/remove, admin API LAN 403, traversal không lộ file, log không token.
 - Local-only: app chỉ listen IP LAN; outbound DuckDNS/Let's Encrypt + DNS công cộng để kiểm tra theo yêu cầu. Không Cloudflare/UPnP/tunnel/telemetry.
 - Chưa kiểm chứng trên máy trống: không có Windows Sandbox/VM cấu hình. Phương án yếu: cài/nâng cấp/gỡ trên máy hiện tại + userData/thư mục ảnh cô lập. Không có iPhone/router/Wi-Fi thật/HEIC thật; ghi trong `docs/RC-CHECKLIST.md`.

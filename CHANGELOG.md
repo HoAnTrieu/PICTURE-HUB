@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.1-rc.3] - 2026-12-08
+
+### Fixed
+- **Bell popover:** thêm nút X/Đóng, đóng khi bấm ngoài và Escape; render qua portal để overlay phủ toàn cửa sổ.
+- **Storage card:** cố định kích thước ring 84×84, không co giãn khi cửa sổ hẹp/đường dẫn dài; đường dẫn ellipsis.
+- **Bell header:** rộng tối đa 380px (theo viewport), tiêu đề không xuống dòng.
+
 ## [1.1.1-rc.2] - 2026-12-08
 
 ### Fixed

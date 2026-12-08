@@ -1,6 +1,6 @@
 # RC checklist — phần cần kiểm tra thủ công
 
-Bản **1.1.1-rc.2** là pre-release. Các mục dưới đây chưa thể xác nhận trong môi trường build (không có iPhone/router/Wi-Fi cửa hàng/VM sạch). Đánh dấu khi đã làm thật.
+Bản **1.1.1-rc.3** là pre-release. Các mục dưới đây chưa thể xác nhận trong môi trường build (không có iPhone/router/Wi-Fi cửa hàng/VM sạch). Đánh dấu khi đã làm thật.
 
 ## 1. iPhone Safari + HTTPS
 - [ ] Điện thoại cùng Wi-Fi, mở địa chỉ HTTPS trong Cài đặt → Mạng.

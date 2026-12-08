@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Bell,
   BellRing,
@@ -270,6 +271,15 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
       .finally(() => setLoading(false));
   }, [open, stats.pending, refreshUnread]);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
   const doConfirm = async () => {
     if (!confirm) return;
     setDeleting(true);
@@ -288,9 +298,9 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
   };
 
   if (!open) return null;
-  return (
+  return createPortal(
     <>
-      <div style={{ position: 'fixed', inset: 0, zIndex: 65 }} onClick={onClose} />
+      <div style={{ position: 'fixed', inset: 0, zIndex: 65, background: 'rgba(8,7,5,.18)' }} onClick={onClose} />
       <div className="notif-pop">
         <div className="notif-pop-head">
           <b>Thông báo gần đây</b>
@@ -313,6 +323,9 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
               onClick={() => setConfirm('read')}
             >
               <Trash2 size={14} />
+            </button>
+            <button className="icon-btn" title="Đóng" aria-label="Đóng thông báo" onClick={onClose}>
+              <X size={15} />
             </button>
           </div>
         </div>
@@ -389,7 +402,8 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
         onConfirm={() => void doConfirm()}
         onClose={() => setConfirm(null)}
       />
-    </>
+    </>,
+    document.body,
   );
 }
 
