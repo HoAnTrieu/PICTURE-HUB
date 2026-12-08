@@ -35,7 +35,7 @@ Script tiện dụng: `scripts/setup-dev.bat`, `scripts/check-and-install.bat`, 
 - Sync xử lý unlink trước add; epoch để dừng scan khi đổi storage; hash lại khi file đổi.
 - Backup restore streaming `yauzl`, giới hạn entry/size, chống zip-slip, DB swap qua file tạm + `.pre-restore`.
 - Brand là dữ liệu hiển thị; không dùng trong path/ID/URL.
-- HTTPS: ACME DNS-01 (DuckDNS/Cloudflare đã bỏ), self-signed fallback, staging→production, auto-renew ≤21 ngày.
+- HTTPS: ACME DNS-01 (DuckDNS; Cloudflare đã bỏ), self-signed fallback, staging→production, auto-renew ≤21 ngày.
 - Memory: blob URL/File release, canvas downscale, thumbnail queue cap/timeout, session/WS cap, prune cache/log.
 
 ## Việc chưa kiểm chứng trong môi trường build

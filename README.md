@@ -71,7 +71,7 @@ flowchart LR
 
 ## Cài đặt nhanh (người dùng cuối)
 
-1. Tải `HungHUB-Setup-1.0.0.exe` từ `release/` hoặc GitHub Releases.
+1. Tải `HungHUB-Setup-1.1.0.exe` từ `release/` hoặc GitHub Releases.
 2. Chạy installer. Nếu SmartScreen cảnh báo (bản chưa ký số), chọn **More info → Run anyway**.
 3. Mở ứng dụng và làm theo **thiết lập lần đầu**: chọn thư mục ảnh → đặt tên thương hiệu → kiểm tra HTTPS/Wi-Fi.
 4. Cho phép ứng dụng trên **Private network** khi Windows Firewall hỏi.
@@ -169,4 +169,4 @@ Chi tiết: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ---
 
-<sub>Hùng HUB 1.0.0 · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>
+<sub>Hùng HUB 1.1.0 · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>
