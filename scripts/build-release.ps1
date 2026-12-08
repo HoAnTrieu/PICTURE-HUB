@@ -54,6 +54,14 @@ try {
     Copy-Item (Join-Path $root 'CHANGELOG.md') $staging
     Copy-Item (Join-Path $root 'scripts\check-and-install.bat') (Join-Path $staging 'scripts')
     Copy-Item (Join-Path $root 'scripts\check-and-install.ps1') (Join-Path $staging 'scripts')
+    $runtimeSource = Join-Path $root 'build\vc_redist.x64.exe'
+    if (-not (Test-Path $runtimeSource)) {
+        Write-Log 'Đang tải VC++ runtime để đóng gói...'
+        Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $runtimeSource
+    }
+    New-Item -ItemType Directory -Force -Path (Join-Path $staging 'runtime') | Out-Null
+    Copy-Item $runtimeSource (Join-Path $staging 'runtime\vc_redist.x64.exe')
+    Write-Log 'Đã đóng gói VC++ runtime vào ZIP triển khai.' 'OK'
     Copy-Item (Join-Path $root 'docs\HTTPS-SETUP.md') (Join-Path $staging 'docs')
     Copy-Item (Join-Path $root 'docs\DEPLOYMENT.md') (Join-Path $staging 'docs')
     Copy-Item (Join-Path $root 'docs\TROUBLESHOOTING.md') (Join-Path $staging 'docs')

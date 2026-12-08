@@ -20,6 +20,8 @@ ZIP triển khai: `dist/HungHUB-v1.1.1-rc.1-deploy.zip`.
 
 ### Cài đặt
 
+**Cài nhanh (khuyến nghị):** Giải nén ZIP triển khai → nháy đúp `scripts\check-and-install.bat` (hoặc Run as administrator). Script kiểm tra Windows/dung lượng/cổng/quyền ghi, cài VC++ runtime từ `runtime\vc_redist.x64.exe` nếu thiếu, thêm firewall rule **Private** rồi mở installer. Chạy lại lần 2 để kiểm tra idempotent.
+
 1. Giải nén ZIP triển khai.
 2. Nháy đúp `scripts\check-and-install.bat`. Script kiểm tra Windows, dung lượng, cổng, quyền ghi, runtime, thêm rule firewall **Private** rồi chạy installer.
 3. Trong installer: chọn thư mục cài (mặc định per-user), bấm Install.

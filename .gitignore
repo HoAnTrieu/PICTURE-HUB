@@ -28,7 +28,9 @@ certs/
 *.log
 logs/
 
-# OS / editors
+# Runtime redistributables are build-time assets, not source.
+/runtime/
+build/vc_redist.x64.exe
 .DS_Store
 Thumbs.db
 desktop.ini

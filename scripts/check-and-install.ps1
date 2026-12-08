@@ -74,7 +74,28 @@ $vc1 = Join-Path $env:SystemRoot 'System32\vcruntime140_1.dll'
 if ((Test-Path $vc) -and (Test-Path $vc1)) {
     Write-Log 'Visual C++ runtime: OK' 'OK'
 } else {
-    Add-Warning 'Thiếu Visual C++ 2015-2022 x64 runtime. Hãy cài thủ công từ Microsoft (aka.ms/vs/17/release/vc_redist.x64.exe) trước khi chạy app.'
+    $candidates = @(
+        (Join-Path $root 'runtime\vc_redist.x64.exe'),
+        (Join-Path $root 'build\vc_redist.x64.exe')
+    )
+    $runtime = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($CheckOnly) {
+        Add-Warning 'Thiếu Visual C++ 2015-2022 x64 runtime. Bản cài sẽ tự cài từ runtime đi kèm khi chạy không có -CheckOnly.'
+    } elseif (-not $runtime) {
+        Add-Warning 'Thiếu VC++ runtime và không thấy runtime\vc_redist.x64.exe trong gói. Cài thủ công từ Microsoft.'
+    } elseif (-not $isAdmin) {
+        Add-Warning 'Thiếu VC++ runtime nhưng chưa có quyền Administrator để cài. Chạy file BAT bằng Run as administrator.'
+    } else {
+        try {
+            Write-Log 'Đang cài Visual C++ 2015-2022 x64 runtime...'
+            $proc = Start-Process -FilePath $runtime -ArgumentList '/install', '/quiet', '/norestart' -Wait -PassThru
+            if ($proc.ExitCode -ne 0) { Add-Warning "VC++ runtime trả mã $($proc.ExitCode)." }
+            if ((Test-Path $vc) -and (Test-Path $vc1)) { Write-Log 'Visual C++ runtime: đã cài.' 'OK' }
+            else { Add-Warning 'Vẫn thiếu VC++ runtime sau khi cài.' }
+        } catch {
+            Add-Warning "Không cài được VC++ runtime: $($_.Exception.Message)"
+        }
+    }
 }
 
 $ruleName = 'Hùng HUB Customer Web (Private)'
