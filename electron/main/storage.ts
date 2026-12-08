@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
-import { customerFolder, dateFolder, safeJoin, sanitizeFileName, timePrefix, toPosix } from '../shared/paths';
+import { customerFolder, dateFolder, safeJoin, sanitizeFileName, sanitizeFolderName, toPosix } from '../shared/paths';
 import { isAcceptedImageExt } from '../shared/imageTypes';
 
 export interface DetectedImage {
@@ -111,6 +111,7 @@ export interface FinalizeInput {
   customerName: string | null;
   customerPhone: string | null;
   submissionCode: string;
+  submissionCreatedAt: Date;
   receivedAt: Date;
 }
 
@@ -123,11 +124,16 @@ export interface FinalizeResult {
   mime: string;
 }
 
-/** Moves a completed .part file into its final day/customer/submission folder. */
+/**
+ * Moves a completed .part file into its final day/customer/submission folder.
+ * The folder is derived from the submission, never from per-file completion
+ * time: files belonging to one submission share one folder even when they
+ * finish seconds (or days) apart.
+ */
 export async function finalizeFile(input: FinalizeInput, detected: DetectedImage): Promise<FinalizeResult> {
-  const day = dateFolder(input.receivedAt);
+  const day = dateFolder(input.submissionCreatedAt);
   const folderName = customerFolder(input.customerName, input.customerPhone);
-  const session = `${timePrefix(input.receivedAt)}_${input.submissionCode}`;
+  const session = sanitizeFolderName(input.submissionCode, 'HH0000');
   const dir = safeJoin(input.root, day, folderName, session);
   await fsp.mkdir(dir, { recursive: true });
 

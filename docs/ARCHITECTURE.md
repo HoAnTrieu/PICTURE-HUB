@@ -52,7 +52,7 @@ flowchart TB
 2. Khách mới: `POST /api/register` tạo hồ sơ; khách cũ nhận lời chào.
 3. `POST /api/uploads` với `uploadId` do client tạo + manifest file. Server tạo submission `HHxxxx`, thư mục tạm `.incoming/<uploadId>`.
 4. Client gửi `PUT /api/uploads/:id/files/:fileId?offset=N` — **application/octet-stream**. Server ghi append, cập nhật offset.
-5. `POST .../files/:fileId/complete`: magic-byte check, SHA-256, lấy kích thước, rename nguyên tử vào thư mục ngày/khách/lượt, insert DB. Ảnh trùng nội dung vẫn lưu, gắn `duplicate_of_id`.
+5. `POST .../files/:fileId/complete`: magic-byte check, SHA-256, lấy kích thước, rename nguyên tử vào thư mục ngày/khách/lượt, insert DB. Thư mục lượt chỉ dùng mã `HHxxxx` (không có giờ phút giây), lấy ngày tạo lượt nên mọi file trong lượt luôn nằm chung một chỗ. Ảnh trùng nội dung vẫn lưu, gắn `duplicate_of_id`.
 6. `POST /api/uploads/:id/complete`: tạo notification, broadcast realtime, trả mã lượt gửi.
 
 **Chống trùng/khôi phục:** `uploadId` + `fileId` idempotent; `.part` còn lại được quét lúc khởi động; file đã rename nhưng chưa kịp insert sẽ được sync gắn lại qua mã lượt trong đường dẫn.
@@ -63,13 +63,14 @@ flowchart TB
 <storageRoot>/
   2026-12-08/
     NguyenVanAn_0901234567/
-      143025_HH0001/
+      HH0001/
         IMG_001.jpg
   .incoming/<uploadId>/<fileId>.part
   .trash/
 ```
 
 - Tên thư mục lấy từ tên/SĐT đã sanitize; không phụ thuộc thương hiệu.
+- Thư mục lượt chỉ là `HHxxxx`; không có tiền tố giờ phút giây để ảnh cùng lượt không bị tách khi về lệch giây.
 - Trùng tên → `-1`, `-2`; không ghi đè.
 - Ảnh gốc giữ nguyên; không nén.
 - `thumbnails/` nằm trong `%APPDATA%\HungHUB`, không nằm trong thư mục ảnh.

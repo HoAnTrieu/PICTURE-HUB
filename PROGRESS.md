@@ -108,6 +108,19 @@ release/HungHUB-Setup-1.0.0.exe
 - Bản packaged đã chạy lại sau build cuối: tiêu đề đúng, server HTTPS 200, first-run = true, storage override hoạt động.
 - Chưa tạo GitHub Release tự động: máy không có `gh` CLI/token. Tạo Release thủ công từ tag `v1.0.0`, đính kèm installer + ZIP.
 
+## Release v1.1.1 (2026-12-09)
+
+- Bản phát hành chính thức thay thế chuỗi RC; không còn đánh dấu pre-release.
+- Thư mục ảnh đổi từ `<ngày>/<khách>/<HHMMSS>_HHxxxx` sang `<ngày>/<khách>/HHxxxx`; ngày lấy theo lúc tạo lượt gửi nên mọi file trong lượt nằm chung một thư mục dù về lệch giây hoặc qua nửa đêm. Ảnh trùng tên trong cùng lượt được đánh số `-1`, `-2`.
+- Sync Explorer nhận diện cả thư mục cũ `HHMMSS_HHxxxx` và mới `HHxxxx`; dữ liệu cũ giữ nguyên tên, không tự di chuyển file người dùng.
+- Rà bug/leak: bỏ `stat` lặp khi sync; dọn file `.tmp` khi tạo thumbnail lỗi/timeout và prune file mồ côi sau 1 ngày; serialize bước đặt tên file cuối để hai ảnh trùng tên không ghi đè.
+- 51 test pass/0 fail; typecheck sạch. Test thực tế 4 ảnh lệch giây + 2 ảnh trùng tên: tất cả vào đúng `2026-12-09/Folder Test_0999888777/HH0001`, không có tiền tố giờ phút giây.
+- Đo 20 vòng điều hướng toàn bộ trang + mở/đóng chuông: heap renderer không tăng sau GC, heap main giảm; DOM nodes giảm. Không thấy dấu hiệu leak mới.
+- Installer `1.1.1`: SHA-256 `98ff5c6d01283acdc533f99e16db1dcf5296feb0b162f6c2cf45fb3e63d49b9f`; ZIP deploy: `417f618e0f6e2b49c4eb9ad9cc0a6ab03dcc48c71f523b69d047ffcd33cba6d8`.
+- Cài per-user bằng `/currentuser`: version 1.1.1, hash DB giữ nguyên; shortcut Photohub đúng, không còn shortcut Hùng HUB. Bản packaged đã chạy lại và kiểm tra upload/thư mục.
+- Chưa kiểm chứng trên máy trống/iPhone/router/Wi-Fi/HEIC thật; installer chưa ký số. Theo dõi trong `docs/RC-CHECKLIST.md`.
+- GitHub Release chính thức: `https://github.com/HoAnTrieu/PICTURE-HUB/releases/tag/v1.1.1`.
+
 ## RC v1.1.1-rc.4 (2026-12-09)
 
 - Phạm vi: chỉ rà/vá, không thêm tính năng. Đã sửa blocker bảo mật `@fastify/static` (8.3.0 → 11.0.0, high path traversal) và blocker upload WebP EBUSY trên Windows (validate buffer trước rename), hiển thị lý do lỗi từng file.

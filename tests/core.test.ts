@@ -4,9 +4,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { normalizePhone, formatPhone, maskPhone } from '../electron/shared/phone';
 import { validateBrandName, makeBrand, brandParts, escapeHtml } from '../electron/shared/brand';
-import { sanitizeFileName, safeJoin, dateFolder, timePrefix } from '../electron/shared/paths';
+import { sanitizeFileName, safeJoin, dateFolder } from '../electron/shared/paths';
 import { isAllowedClient, isLoopback, inCidr, prefixForAddress } from '../electron/main/net';
-import { detectImageBuffer, uniquePath } from '../electron/main/storage';
+import { detectImageBuffer, finalizeFile, uniquePath } from '../electron/main/storage';
 
 describe('phone normalisation', () => {
   test('accepts common Vietnamese formats', () => {
@@ -92,10 +92,39 @@ describe('file paths', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  test('date and time folder helpers', () => {
+  test('date folder helper', () => {
     const d = new Date(2026, 11, 7, 9, 5, 3);
     expect(dateFolder(d)).toBe('2026-12-07');
-    expect(timePrefix(d)).toBe('090503');
+  });
+
+  test('keeps every file of a submission in one stable folder', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hh-finalize-'));
+    const created = new Date(2026, 11, 7, 23, 59, 30);
+    const makePart = (name: string) => {
+      const file = path.join(root, name);
+      fs.writeFileSync(file, name);
+      return file;
+    };
+    const base = {
+      root,
+      customerName: 'Nguyễn Văn An',
+      customerPhone: '0901234567',
+      submissionCode: 'HH0009',
+      submissionCreatedAt: created,
+    };
+    const first = await finalizeFile(
+      { ...base, tempPath: makePart('a.part'), originalName: 'a.jpg', receivedAt: new Date(2026, 11, 7, 23, 59, 31) },
+      { ext: 'jpg', mime: 'image/jpeg' },
+    );
+    const second = await finalizeFile(
+      { ...base, tempPath: makePart('b.part'), originalName: 'b.jpg', receivedAt: new Date(2026, 11, 8, 0, 0, 2) },
+      { ext: 'jpg', mime: 'image/jpeg' },
+    );
+    expect(first.relPath.split('/').slice(0, -1)).toEqual(second.relPath.split('/').slice(0, -1));
+    expect(first.relPath.split('/').at(-2)).toBe('HH0009');
+    expect(first.relPath.startsWith('2026-12-07/')).toBe(true);
+    expect(first.relPath).not.toMatch(/\d{6}_/);
+    fs.rmSync(root, { recursive: true, force: true });
   });
 });
 

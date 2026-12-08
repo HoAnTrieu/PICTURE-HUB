@@ -2,13 +2,13 @@
 
 ## 1. Gói cần có
 
-- `HungHUB-Setup-1.1.1-rc.4.exe`
+- `HungHUB-Setup-1.1.1.exe`
 - `scripts\check-and-install.bat` (trong ZIP triển khai)
 - `README-TRIEN-KHAI.md`
 - `docs\HTTPS-SETUP.md`
 - `config.example.json` (chỉ tham khảo, không chứa bí mật)
 
-ZIP triển khai: `dist/HungHUB-v1.1.1-rc.4-deploy.zip`.
+ZIP triển khai: `dist/HungHUB-v1.1.1-deploy.zip`.
 
 ## 2. Máy cửa hàng
 
@@ -112,4 +112,4 @@ Chi tiết: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## 9. Môi trường sạch chưa kiểm chứng
 
-Bản RC 1.1.1-rc.4 đã được cài/nâng cấp/gỡ trên máy Windows hiện tại và chạy bản packaged. Chưa có VM Windows sạch hoặc iPhone thật trong môi trường build; checklist trên là các bước cần xác nhận tại cửa hàng.
+Bản chính thức 1.1.1 đã được cài/nâng cấp/gỡ trên máy Windows hiện tại và chạy bản packaged. Chưa có VM Windows sạch hoặc iPhone thật trong môi trường build; checklist trên là các bước cần xác nhận tại cửa hàng.

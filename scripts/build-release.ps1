@@ -22,7 +22,7 @@ function Fail([string]$Message) {
     Write-Log "Log: $logFile" 'ERROR'
     exit 1
 }
-Write-Log '=== Hùng HUB · Build release ==='
+Write-Log '=== Photohub · Build release ==='
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) { Fail 'Thiếu Bun. Chạy scripts\setup-dev.bat trước.' }
 Push-Location $root
 try {
@@ -68,7 +68,7 @@ try {
     Copy-Item (Join-Path $root 'docs\THIRD-PARTY-NOTICES.md') (Join-Path $staging 'docs')
     Copy-Item (Join-Path $root 'docs\RC-CHECKLIST.md') (Join-Path $staging 'docs')
 
-    $versionInfo = "Hùng HUB $version`r`nBuild: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')`r`nCommit: $(git rev-parse --short HEAD 2>$null)`r`nWindows 10/11 x64"
+    $versionInfo = "Photohub $version`r`nBuild: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')`r`nCommit: $(git rev-parse --short HEAD 2>$null)`r`nWindows 10/11 x64"
     Set-Content -Path (Join-Path $staging 'VERSION.txt') -Value $versionInfo -Encoding UTF8
 
     $hash = (Get-FileHash -Algorithm SHA256 $installer).Hash.ToLower()

@@ -1,17 +1,23 @@
 # Changelog
 
-## [1.1.1-rc.4] - 2026-12-09
+## [1.1.1] - 2026-12-09
 
 ### Added
 - Bảng QR có thêm tùy chỉnh: dòng eyebrow, tên studio + mô tả, 3 điểm nổi bật (tiêu đề/mô tả), ghi chú chân bảng, nhãn địa chỉ; logo/màu nhấn vẫn giữ.
 - Đổi nhận diện mặc định sang **Photohub**; icon chữ **PH** đen trên nền vàng; migration tên mặc định cũ “Hùng” sang Photohub một lần.
 
 ### Fixed
+- **Thư mục lưu ảnh**: bỏ tiền tố giờ phút giây (`HHMMSS_`); toàn bộ ảnh của một lượt gửi nằm chung thư mục `ngày/khách/HHxxxx`, kể cả khi các file về lệch giây hoặc qua nửa đêm.
 - Chuông thông báo: nút X/Đóng, click ngoài, Escape; portal phủ toàn cửa sổ.
 - Ring dung lượng cố định 84×84, không méo khi resize/đường dẫn dài.
 - Bỏ nút **In** khỏi QR studio (PNG/PDF vẫn còn).
 - Logo chữ không còn cắt chân chữ “g/y” do line-height.
 - Ẩn/xóa submission không có file (0 ảnh/0 B) khỏi danh sách, dashboard, thông báo; prune sau 1 ngày.
+- Dọn file `.tmp` còn sót khi tạo thumbnail lỗi/timeout; prune file mồ côi sau 1 ngày.
+- Đồng bộ Explorer nhận diện đúng thư mục `HHxxxx` không có tiền tố thời gian; bỏ `stat` lặp khi ingest file mới.
+
+### Notes
+- Bản phát hành chính thức thay thế chuỗi RC. Installer chưa ký số; các mục iPhone/router/Wi-Fi/HEIC thật vẫn cần xác nhận tại cửa hàng theo `docs/RC-CHECKLIST.md`.
 
 ## [1.1.1-rc.3] - 2026-12-08
 

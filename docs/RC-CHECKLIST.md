@@ -1,6 +1,6 @@
-# RC checklist — phần cần kiểm tra thủ công
+# Checklist kiểm tra thủ công — bản 1.1.1
 
-Bản **1.1.1-rc.4** là pre-release. Các mục dưới đây chưa thể xác nhận trong môi trường build (không có iPhone/router/Wi-Fi cửa hàng/VM sạch). Đánh dấu khi đã làm thật.
+Bản **1.1.1** là bản phát hành chính thức. Các mục dưới đây chưa thể xác nhận trong môi trường build (không có iPhone/router/Wi-Fi cửa hàng/VM sạch). Đánh dấu khi đã làm thật tại cửa hàng.
 
 ## 1. iPhone Safari + HTTPS
 - [ ] Điện thoại cùng Wi-Fi, mở địa chỉ HTTPS trong Cài đặt → Mạng.
@@ -9,7 +9,8 @@ Bản **1.1.1-rc.4** là pre-release. Các mục dưới đây chưa thể xác 
 
 ## 2. HEIC từ iPhone thật
 - [ ] Chọn ảnh HEIC trong ảnh gốc iPhone, xem preview, gửi thành công.
-- [ ] File `.heic` gốc nằm đúng thư mục ngày/khách/lượt; thumbnail admin hiển thị.
+- [ ] File `.heic` gốc nằm đúng thư mục ngày/khách/HHxxxx; thumbnail admin hiển thị.
+- [ ] Gửi nhiều ảnh cùng lượt (có ảnh về lệch giây): tất cả nằm trong đúng một thư mục `HHxxxx`, không có tiền tố giờ phút giây.
 - [ ] Ảnh HEIC lỗi/quá lớn bị báo rõ, không làm hỏng lượt gửi khác.
 
 ## 3. DNS rebinding của router cửa hàng

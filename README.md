@@ -4,13 +4,13 @@
 
 Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viên nhận thông báo tức thì, quản lý ảnh gốc, khách hàng và đồng bộ với Windows Explorer — không cloud, không phí hằng tháng.
 
-[![Version](https://img.shields.io/badge/version-1.1.1--rc.4-E5AD1C?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.1-E5AD1C?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0B0B0C?style=flat-square)](#yêu-cầu-hệ-thống)
-[![Tests](https://img.shields.io/badge/tests-47%20passed-2F7D5C?style=flat-square)](tests)
+[![Tests](https://img.shields.io/badge/tests-51%20passed-2F7D5C?style=flat-square)](tests)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)](https://www.electronjs.org/)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-B23A2A?style=flat-square)](LICENSE)
 
-> **Pre-release RC4 (1.1.1-rc.4)** — bản test, chưa phải phát hành chính thức. Xem `docs/RC-CHECKLIST.md` cho các mục cần kiểm tra trên iPhone/router thật.
+> **Bản phát hành chính thức 1.1.1.** Installer chưa ký số; xem `docs/RC-CHECKLIST.md` cho các mục cần xác nhận thêm trên iPhone/router thật tại cửa hàng.
 >
 > Ảnh trong tài liệu dùng dữ liệu mẫu, không phải khách hàng thật.
 
@@ -37,6 +37,7 @@ Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viê
 - **Thư viện**: virtualized cho thư viện lớn, thumbnail cache, tìm/lọc theo khách/ngày/định dạng, chọn nhiều, mở Explorer/app ngoài, xuất ảnh, thùng rác có phục hồi.
 - **Mini CRM**: hồ sơ tự tạo, lịch sử, phân loại mới/quay lại/thân thiết, ghi chú, chỉnh sửa, hợp nhất trùng, xuất CSV.
 - **Đồng bộ Explorer**: thêm/xoá/đổi tên/di chuyển file; ảnh chưa rõ chủ; file mất chỉ đánh dấu “thiếu”, không xoá hồ sơ/lịch sử.
+- **Thư mục ảnh**: `ngày/khách/HHxxxx` — bỏ tiền tố giờ phút giây; ảnh trong cùng lượt gửi luôn nằm chung một thư mục dù về lệch giây.
 - **Settings & thương hiệu**: live preview, "Khôi phục mặc định", đổi tên không ảnh hưởng DB/ảnh/URL/chứng chỉ; một nguồn cấu hình duy nhất.
 - **QR & bảng in**: QR Wi-Fi + QR HTTPS; tùy chỉnh tiêu đề, mô tả, eyebrow, tên studio, 3 điểm nổi bật, ghi chú, nhãn địa chỉ, logo, màu nhấn; xuất PNG 2480×3508 và PDF A4 (không còn nút In).
 - **Thương hiệu mặc định Photohub**: tên có thể đổi, hậu tố HUB/hub màu vàng; icon PH đen trên nền vàng.
@@ -74,12 +75,12 @@ flowchart LR
 
 ## Cài đặt nhanh (người dùng cuối)
 
-1. Tải `HungHUB-Setup-1.1.1-rc.4.exe` từ `release/` hoặc GitHub Releases.
+1. Tải `HungHUB-Setup-1.1.1.exe` từ `release/` hoặc GitHub Releases.
 2. Chạy installer. Nếu SmartScreen cảnh báo (bản chưa ký số), chọn **More info → Run anyway**.
 3. Mở ứng dụng và làm theo **thiết lập lần đầu**: chọn thư mục ảnh → đặt tên thương hiệu → kiểm tra HTTPS/Wi-Fi.
 4. Cho phép ứng dụng trên **Private network** khi Windows Firewall hỏi.
 
-Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.1-rc.4-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
+Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.1-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
 
 ## Phát triển
 
@@ -90,7 +91,7 @@ bun install
 bunx install-electron      # nếu node_modules/electron/dist chưa có
 bun run build              # main + admin + customer web
 bun run start              # chạy app
-bun run check              # typecheck + 47 tests
+bun run check              # typecheck + 51 tests
 bun run dist               # installer NSIS trong release/
 ```
 
@@ -182,4 +183,4 @@ Chi tiết: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ---
 
-<sub>Photohub 1.1.1-rc.4 Pre-release · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>
+<sub>Photohub 1.1.1 · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>

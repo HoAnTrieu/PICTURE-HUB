@@ -116,6 +116,26 @@ describe('upload pipeline', () => {
     expect(repo.unreadNotifications()).toBe(1);
   });
 
+  test('keeps concurrent same-name files in one HH folder', async () => {
+    const { uploadId, state, buffers } = await createUpload([
+      { name: 'IMG_001.PNG', buffer: png },
+      { name: 'IMG_001.PNG', buffer: Buffer.concat([png, Buffer.from([9])]) },
+    ]);
+    for (let i = 0; i < state.files.length; i++) {
+      const file = state.files[i];
+      await uploads.writeChunk(uploadId, file.fileId, 0, buffers[i]);
+    }
+    await Promise.all(state.files.map((file) => uploads.completeFile(uploadId, file.fileId)));
+    const list = repo.listPhotos({ status: 'active', limit: 20, offset: 0 });
+    expect(list.total).toBe(2);
+    const dirs = new Set(list.items.map((p) => p.relPath.split('/').slice(0, -1).join('/')));
+    expect(dirs.size).toBe(1);
+    const dir = [...dirs][0];
+    expect(dir.split('/').at(-1)).toBe('HH0001');
+    expect(dir).not.toMatch(/\d{6}_/);
+    expect(new Set(list.items.map((p) => p.fileName)).size).toBe(2);
+  });
+
   test('rejects wrong offsets and invalid file content', async () => {
     const { uploadId, state } = await createUpload([{ name: 'not-image.jpg', buffer: Buffer.from('hello-not-an-image') }]);
     const file = state.files[0];

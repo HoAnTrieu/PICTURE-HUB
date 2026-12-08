@@ -96,6 +96,17 @@ describe('library sync with Windows Explorer', () => {
     expect(list.items.filter((p) => p.duplicateOfId !== null).length).toBe(1);
   });
 
+  test('matches a submission folder by HH code without a time prefix', async () => {
+    const customer = repo.findOrCreateCustomer({ phone: '0901234567', name: 'Nguyễn Văn An' });
+    const submission = repo.createSubmission({ customerId: customer.id, code: 'HH0042' });
+    writeRel('2026-12-07/Nguyễn Văn An_0901234567/HH0042/a.png');
+    const state = await sync.full('manual');
+    expect(state.error).toBeNull();
+    const photo = repo.getPhotoByRelPath('2026-12-07/Nguyễn Văn An_0901234567/HH0042/a.png')!;
+    expect(photo.submissionId).toBe(submission.id);
+    expect(photo.customerId).toBe(customer.id);
+  });
+
   test('can assign unknown submissions to a customer without moving files', async () => {
     writeRel('2026-12-07/unknown/a.png');
     await sync.full('manual');

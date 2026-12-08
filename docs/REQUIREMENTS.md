@@ -242,14 +242,14 @@ Ví dụ:
 D:\HungHUB\Photos\
     2026-12-07\
         NguyenVanAn_0901234567\
-            143025_HH0001\
+            HH0001\
                 IMG_001.jpg
                 IMG_002.heic
-            161530_HH0002\
+            HH0002\
                 IMG_003.png
 ```
 
-Đây là cấu trúc tham khảo, có thể cải thiện nếu tìm được phương án hợp lý hơn mà vẫn đảm bảo nhân viên dễ dàng quản lý bằng Windows Explorer. Tên thư mục và mã lượt gửi không phụ thuộc vào tên thương hiệu tùy chỉnh (xem mục 3.1).
+Đây là cấu trúc tham khảo, có thể cải thiện nếu tìm được phương án hợp lý hơn mà vẫn đảm bảo nhân viên dễ dàng quản lý bằng Windows Explorer. Thư mục lượt chỉ dùng mã `HHxxxx`, không có giờ phút giây, để ảnh trong cùng một lượt không bị tách khi thời gian gửi lệch nhau. Tên thư mục và mã lượt gửi không phụ thuộc vào tên thương hiệu tùy chỉnh (xem mục 3.1).
 
 Các yêu cầu:
 

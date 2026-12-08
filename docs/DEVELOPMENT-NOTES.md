@@ -21,7 +21,7 @@ Script tiện dụng: `scripts/setup-dev.bat`, `scripts/check-and-install.bat`, 
 
 ## Kiểm thử đã chạy
 
-- 47 test pass: phone, brand/XSS, path traversal, CIDR, magic bytes, DB/migration, merge, upload resume/idempotent, crash recovery, sync rename/missing, streaming backup restore, 50k perf, notification lifecycle, DuckDNS URL/secret storage, file allowlist/corrupt decode, staging-cert detection, WebP rename, empty-submission prune.
+- 51 test pass: phone, brand/XSS, path traversal, CIDR, magic bytes, DB/migration, merge, upload resume/idempotent, crash recovery, sync rename/missing, folder `HHxxxx`, streaming backup restore, 50k perf, notification lifecycle, DuckDNS URL/secret storage, file allowlist/corrupt decode, staging-cert detection, WebP rename, empty-submission prune, thumbnail temp cleanup.
 - Upload thật JPG + HEIC (718 KB): file gốc `.heic`, thumbnail WebP, preview.
 - Admin API: loopback 200, LAN 403.
 - QR PNG 2480×3508, PDF A4.
@@ -35,6 +35,8 @@ Script tiện dụng: `scripts/setup-dev.bat`, `scripts/check-and-install.bat`, 
 - Sync xử lý unlink trước add; epoch để dừng scan khi đổi storage; hash lại khi file đổi.
 - Backup restore streaming `yauzl`, giới hạn entry/size, chống zip-slip, DB swap qua file tạm + `.pre-restore`.
 - Brand là dữ liệu hiển thị; không dùng trong path/ID/URL.
+- Thư mục ảnh: `ngày/khách/HHxxxx`; ngày lấy theo lúc tạo lượt gửi, không theo từng file, nên một lượt không bị tách khi file về lệch giây/qua nửa đêm.
+- Thumbnail dọn file `.tmp` khi decode lỗi/timeout và prune file mồ côi sau 1 ngày.
 - HTTPS: ACME DNS-01 (DuckDNS; Cloudflare đã bỏ), self-signed fallback, staging→production, auto-renew ≤21 ngày.
 - Memory: blob URL/File release, canvas downscale, thumbnail queue cap/timeout, session/WS cap, prune cache/log.
 

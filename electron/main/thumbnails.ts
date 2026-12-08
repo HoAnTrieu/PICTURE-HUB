@@ -107,23 +107,29 @@ export class ThumbService {
     const size = SIZES[kind];
     await fsp.mkdir(path.dirname(target), { recursive: true });
     const temp = `${target}.${crypto.randomUUID()}.tmp`;
-
-    if (ext === '.heic' || ext === '.heif') {
-      const input = await fsp.readFile(src);
-      const jpeg = await convert({ buffer: input, format: 'JPEG', quality: 0.92 });
-      await sharp(Buffer.from(jpeg))
-        .rotate()
-        .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: QUALITY[kind] })
-        .toFile(temp);
-    } else {
-      await sharp(src, { failOn: 'none', animated: false })
-        .rotate()
-        .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
-        .webp({ quality: QUALITY[kind] })
-        .toFile(temp);
+    try {
+      if (ext === '.heic' || ext === '.heif') {
+        const input = await fsp.readFile(src);
+        const jpeg = await convert({ buffer: input, format: 'JPEG', quality: 0.92 });
+        await sharp(Buffer.from(jpeg))
+          .rotate()
+          .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: QUALITY[kind] })
+          .toFile(temp);
+      } else {
+        await sharp(src, { failOn: 'none', animated: false })
+          .rotate()
+          .resize({ width: size, height: size, fit: 'inside', withoutEnlargement: true })
+          .webp({ quality: QUALITY[kind] })
+          .toFile(temp);
+      }
+      await fsp.rename(temp, target);
+    } catch (err) {
+      // Do not leave half-written .tmp files behind when decoding fails or the
+      // job times out; repeated failures would otherwise grow the cache dir.
+      await fsp.rm(temp, { force: true }).catch(() => undefined);
+      throw err;
     }
-    await fsp.rename(temp, target);
   }
 
   /** Decode an in-memory HEIC buffer for an instant client-side preview. */
@@ -167,15 +173,18 @@ export class ThumbService {
 
   async prune(maxAgeDays = 60): Promise<number> {
     const cutoff = Date.now() - maxAgeDays * 86400000;
+    const orphanCutoff = Date.now() - 86400000;
     let removed = 0;
     try {
       const names = await fsp.readdir(this.dir);
       for (const name of names) {
-        if (!name.endsWith('.webp')) continue;
+        const isThumb = name.endsWith('.webp');
+        const isOrphan = name.endsWith('.tmp');
+        if (!isThumb && !isOrphan) continue;
         const file = path.join(this.dir, name);
         try {
           const stat = await fsp.stat(file);
-          if (stat.mtimeMs < cutoff) {
+          if (stat.mtimeMs < (isOrphan ? orphanCutoff : cutoff)) {
             await fsp.rm(file, { force: true });
             removed++;
           }

@@ -256,17 +256,22 @@ export class UploadService extends EventEmitter {
       const image = detected!;
       const customer = submission.customerId ? this.repo.getCustomer(submission.customerId) : null;
       const receivedAt = new Date();
-      const finalized = await finalizeFile(
-        {
-          root: this.root,
-          tempPath,
-          originalName: String(file.name),
-          customerName: customer?.name ?? null,
-          customerPhone: customer?.phone ?? null,
-          submissionCode: submission.code,
-          receivedAt,
-        },
-        image,
+      // Files of one submission finish in parallel. Serialize the final rename
+      // so uniquePath() cannot hand the same name to two files in the folder.
+      const finalized = await withLock(`finalize:${submission.id}`, () =>
+        finalizeFile(
+          {
+            root: this.root,
+            tempPath,
+            originalName: String(file.name),
+            customerName: customer?.name ?? null,
+            customerPhone: customer?.phone ?? null,
+            submissionCode: submission.code,
+            submissionCreatedAt: new Date(submission.createdAt),
+            receivedAt,
+          },
+          image,
+        ),
       );
       const sha256 = await hashFile(finalized.absPath);
       const duplicateOfId = this.repo.findDuplicate(sha256);

@@ -12,7 +12,7 @@ import { MIME_BY_EXT } from '../shared/paths';
 import { makeBrand } from '../shared/brand';
 
 const PHONE_RE = /_(\d{9,11})$/;
-const CODE_RE = /_([A-Z]{2}\d{4,})$/;
+const CODE_RE = /^(?:.*_)?([A-Z]{2}\d{4,})$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export class SyncService extends EventEmitter {
@@ -286,12 +286,11 @@ export class SyncService extends EventEmitter {
     present?: Set<string>,
   ): Promise<'added' | 'updated' | 'unmatched' | 'skipped'> {
     const existing = this.repo.getPhotoByRelPath(relPath);
-    const stat = pre ?? {
-      relPath,
-      absPath,
-      size: (await fsp.stat(absPath)).size,
-      mtimeMs: Math.round((await fsp.stat(absPath)).mtimeMs),
-    };
+    let stat = pre;
+    if (!stat) {
+      const info = await fsp.stat(absPath);
+      stat = { relPath, absPath, size: info.size, mtimeMs: Math.round(info.mtimeMs) };
+    }
     if (existing) {
       if (existing.status !== 'active') {
         this.repo.updatePhotoPath(existing.id, relPath, path.basename(relPath), stat.size, stat.mtimeMs);

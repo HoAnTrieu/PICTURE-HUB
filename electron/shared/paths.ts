@@ -51,10 +51,6 @@ export function dateFolder(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-export function timePrefix(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}${String(date.getMinutes()).padStart(2, '0')}${String(date.getSeconds()).padStart(2, '0')}`;
-}
-
 /** Resolve and guarantee the result stays inside root. */
 export function safeJoin(root: string, ...parts: string[]): string {
   const resolvedRoot = path.resolve(root);
