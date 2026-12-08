@@ -41,10 +41,15 @@ export async function validateImageFile(filePath: string, detected: DetectedImag
   if (!isAcceptedImageExt(detected.ext)) return false;
   if (detected.ext === 'heic' || detected.ext === 'heif') return true;
   try {
-    const meta = await sharp(filePath, { limitInputPixels: 500_000_000 }).metadata();
+    // sharp keeps a Windows file handle open for WebP inputs until GC, which
+    // makes the following atomic rename fail with EBUSY. Validate WebP from a
+    // buffer so the temp file is unlocked before finalization.
+    const input = detected.ext === 'webp' ? await fsp.readFile(filePath) : filePath;
+    const image = sharp(input, { limitInputPixels: 500_000_000 });
+    const meta = await image.metadata();
     if (!meta.width || !meta.height) return false;
     // Force a tiny decode so truncated payloads fail instead of being saved.
-    await sharp(filePath, { limitInputPixels: 500_000_000 }).resize(8, 8, { fit: 'inside' }).toBuffer();
+    await sharp(input, { limitInputPixels: 500_000_000 }).resize(8, 8, { fit: 'inside' }).toBuffer();
     return true;
   } catch {
     return false;

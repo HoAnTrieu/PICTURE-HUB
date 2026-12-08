@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.1.1-rc.1] - 2026-12-08
+
+### Fixed
+- Nâng `@fastify/static` 8.3.0 → 11.0.0 để vá lỗ hổng path traversal/route-guard (high) trong static server.
+- **Upload WebP bị EBUSY** trên Windows: validate bằng buffer trước khi rename file tạm; thêm test hồi quy.
+- Hiển thị lý do lỗi từng file trong danh sách upload (trước đây chỉ có trạng thái “Lỗi”).
+- Bỏ chuỗi thương hiệu hard-code còn lại trong trợ lý tên miền/IPC; dùng tên thương hiệu cấu hình hoặc “ứng dụng chính”.
+- RC packaging: build sạch, deploy ZIP + installer + SHA256SUMS; không đóng gói dev dependency.
+
+### Notes
+- **Pre-release RC1**, không phải bản phát hành chính thức.
+- Các advisory còn lại thuộc `electron-builder`/`node-tar` (dev/build), không có trong app.asar; không chặn bản cài.
+- Chưa kiểm chứng trên Windows Sandbox/VM sạch; xem `docs/RC-CHECKLIST.md` cho phần thủ công.
+
 ## [1.1.1-beta.1] - 2026-12-08
 
 ### Added

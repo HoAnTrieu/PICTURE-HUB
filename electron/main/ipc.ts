@@ -428,7 +428,7 @@ export function registerIpc(ctx: IpcContext) {
   const guardWizard = (event: IpcMainInvokeEvent, payload: { pair?: string } | undefined) => {
     const win = ctx.getWizardWindow();
     if (!win || win.isDestroyed() || event.sender !== win.webContents || !payload?.pair || payload.pair !== ctx.getWizardPair()) {
-      throw new Error('Phiên trợ lý không hợp lệ. Hãy mở lại từ Hùng HUB.');
+      throw new Error('Phiên trợ lý không hợp lệ. Hãy mở lại từ ứng dụng chính.');
     }
   };
   const wizardHandler = <T>(channel: string, fn: (args: unknown[]) => Promise<T> | T) => {

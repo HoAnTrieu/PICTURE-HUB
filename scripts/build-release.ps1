@@ -57,6 +57,8 @@ try {
     Copy-Item (Join-Path $root 'docs\HTTPS-SETUP.md') (Join-Path $staging 'docs')
     Copy-Item (Join-Path $root 'docs\DEPLOYMENT.md') (Join-Path $staging 'docs')
     Copy-Item (Join-Path $root 'docs\TROUBLESHOOTING.md') (Join-Path $staging 'docs')
+    Copy-Item (Join-Path $root 'docs\THIRD-PARTY-NOTICES.md') (Join-Path $staging 'docs')
+    Copy-Item (Join-Path $root 'docs\RC-CHECKLIST.md') (Join-Path $staging 'docs')
 
     $versionInfo = "Hùng HUB $version`r`nBuild: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')`r`nCommit: $(git rev-parse --short HEAD 2>$null)`r`nWindows 10/11 x64"
     Set-Content -Path (Join-Path $staging 'VERSION.txt') -Value $versionInfo -Encoding UTF8
@@ -73,6 +75,11 @@ try {
     Compress-Archive -Path (Join-Path $staging '*') -DestinationPath $zip -CompressionLevel Optimal
     $zipHash = (Get-FileHash -Algorithm SHA256 $zip).Hash.ToLower()
     Set-Content -Path "$zip.sha256" -Value "$zipHash  $(Split-Path $zip -Leaf)" -Encoding ASCII
+    $allSums = @(
+        "$hash  $(Split-Path $installer -Leaf)",
+        "$zipHash  $(Split-Path $zip -Leaf)"
+    )
+    Set-Content -Path (Join-Path $dist 'SHA256SUMS.txt') -Value $allSums -Encoding ASCII
     Write-Log ("ZIP: {0} ({1:N1} MB)" -f $zip, ((Get-Item $zip).Length / 1MB)) 'OK'
     Write-Log "ZIP SHA256: $zipHash" 'OK'
     Write-Log "Xong. Log: $logFile" 'OK'

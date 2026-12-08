@@ -152,9 +152,9 @@ export class ApiServer {
       wildcard: true,
       index: false,
       maxAge: '1h',
-      setHeaders: (res, filePath) => {
-        if (/[\\/]assets[\\/]/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-        else res.setHeader('Cache-Control', 'no-cache');
+      setHeaders: (reply, filePath) => {
+        if (/[\\/]assets[\\/]/.test(filePath)) reply.header('Cache-Control', 'public, max-age=31536000, immutable');
+        else reply.header('Cache-Control', 'no-cache');
       },
     });
 

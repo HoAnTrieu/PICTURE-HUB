@@ -23,13 +23,14 @@ import {
   Wifi,
 } from 'lucide-react';
 import type { HttpsStatus } from '../../electron/shared/types';
+import { DEFAULT_BRAND_NAME } from '../../electron/shared/types';
 import type { DnsCheckView, WizardCheck, WizardInit, WizardProgressEvent } from '../../electron/shared/wizard';
 import { Wordmark } from '../components/Wordmark';
 
 const STEP_TITLES = ['Bắt đầu', 'Tài khoản', 'Tên miền phụ', 'Kiểm tra', 'IP LAN', 'DNS', 'Chứng chỉ', 'Hoàn tất'];
 
 function appMark(init: WizardInit | null) {
-  return init?.brand.name ?? 'Hùng';
+  return init?.brand.name ?? DEFAULT_BRAND_NAME;
 }
 
 function friendlyError(err: unknown): string {
@@ -99,7 +100,7 @@ export function WizardApp() {
 
   const doCheck = () =>
     run(async () => {
-      if (!window.hhWizard) throw new Error('Không kết nối được Hùng HUB. Hãy mở lại từ ứng dụng chính.');
+      if (!window.hhWizard) throw new Error('Không kết nối được ứng dụng chính. Hãy mở lại từ ứng dụng chính.');
       if (!subdomain.trim()) throw new Error('Nhập tên miền phụ, ví dụ tiemcuaban.');
       const result = await window.hhWizard.check({ subdomain, token, ip });
       setCheck(result);
@@ -147,8 +148,8 @@ export function WizardApp() {
       <div className="wz-shell">
         <div className="wz-card wz-empty">
           <TriangleAlert size={28} />
-          <h1>Chưa kết nối được Hùng HUB</h1>
-          <p>Hãy mở Hùng HUB, sau đó vào Cài đặt → HTTPS / TLS → “Mở Trợ lý tên miền”.</p>
+          <h1>Chưa kết nối được ứng dụng chính</h1>
+          <p>Hãy mở ứng dụng chính, sau đó vào Cài đặt → HTTPS / TLS → “Mở Trợ lý tên miền”.</p>
         </div>
       </div>
     );
@@ -447,7 +448,7 @@ export function WizardApp() {
               {showQr && qr && <img className="wz-qr" src={qr} alt="QR truy cập Customer Web" />}
               <div className="wz-actions">
                 <button className="wz-btn ghost" onClick={() => void window.hhWizard.openMain()}>
-                  <MonitorSmartphone size={16} /> Mở Hùng HUB
+                  <MonitorSmartphone size={16} /> Mở ứng dụng chính
                 </button>
                 <button className="wz-btn gold" onClick={() => setStep(0)}><RefreshCw size={15} /> Thiết lập lại</button>
               </div>

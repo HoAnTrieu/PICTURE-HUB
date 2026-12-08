@@ -8,6 +8,7 @@ import { Repo } from '../electron/main/repo';
 import { SettingsStore } from '../electron/main/settings';
 import { Logger } from '../electron/main/logger';
 import { UploadService } from '../electron/main/uploads';
+import sharp from 'sharp';
 import type { ThumbService } from '../electron/main/thumbnails';
 
 const png = Buffer.from(
@@ -174,6 +175,15 @@ describe('upload pipeline', () => {
         files: [{ fileId: id(), name: 'big.png', size: 6 * 1024 * 1024, type: 'image/png' }],
       }),
     ).rejects.toThrow('vượt quá');
+  });
+
+  test('accepts WebP after validation and renames the temp file', async () => {
+    const webp = await sharp({ create: { width: 64, height: 64, channels: 3, background: '#335577' } }).webp().toBuffer();
+    const { uploadId, state, buffers } = await createUpload([{ name: 'photo.webp', buffer: webp }]);
+    await sendAll(uploadId, state.files, buffers);
+    const res = await uploads.completeUpload(uploadId);
+    expect(res.submission.photoCount).toBe(1);
+    expect(repo.listPhotos({ submissionId: res.submission.id, status: 'active', limit: 10, offset: 0 }).total).toBe(1);
   });
 
   test('rejects ICO/spoofed files per file and still uploads valid photos', async () => {

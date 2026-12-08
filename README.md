@@ -4,12 +4,14 @@
 
 Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viên nhận thông báo tức thì, quản lý ảnh gốc, khách hàng và đồng bộ với Windows Explorer — không cloud, không phí hằng tháng.
 
-[![Version](https://img.shields.io/badge/version-1.1.0-E5AD1C?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.1--rc.1-E5AD1C?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0B0B0C?style=flat-square)](#yêu-cầu-hệ-thống)
-[![Tests](https://img.shields.io/badge/tests-45%20passed-2F7D5C?style=flat-square)](tests)
+[![Tests](https://img.shields.io/badge/tests-46%20passed-2F7D5C?style=flat-square)](tests)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)](https://www.electronjs.org/)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-B23A2A?style=flat-square)](LICENSE)
 
+> **Pre-release RC1 (1.1.1-rc.1)** — bản test, chưa phải phát hành chính thức. Xem `docs/RC-CHECKLIST.md` cho các mục cần kiểm tra trên iPhone/router thật.
+>
 > Ảnh trong tài liệu dùng dữ liệu mẫu, không phải khách hàng thật.
 
 ![Dashboard](docs/screenshots/dashboard-light.webp)
@@ -71,12 +73,12 @@ flowchart LR
 
 ## Cài đặt nhanh (người dùng cuối)
 
-1. Tải `HungHUB-Setup-1.1.0.exe` từ `release/` hoặc GitHub Releases.
+1. Tải `HungHUB-Setup-1.1.1-rc.1.exe` từ `release/` hoặc GitHub Releases.
 2. Chạy installer. Nếu SmartScreen cảnh báo (bản chưa ký số), chọn **More info → Run anyway**.
 3. Mở ứng dụng và làm theo **thiết lập lần đầu**: chọn thư mục ảnh → đặt tên thương hiệu → kiểm tra HTTPS/Wi-Fi.
 4. Cho phép ứng dụng trên **Private network** khi Windows Firewall hỏi.
 
-Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.0-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
+Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.1-rc.1-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
 
 ## Phát triển
 
@@ -87,7 +89,7 @@ bun install
 bunx install-electron      # nếu node_modules/electron/dist chưa có
 bun run build              # main + admin + customer web
 bun run start              # chạy app
-bun run check              # typecheck + 45 tests
+bun run check              # typecheck + 46 tests
 bun run dist               # installer NSIS trong release/
 ```
 
@@ -159,9 +161,19 @@ Chi tiết: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 - [Triển khai, HTTPS, firewall](docs/DEPLOYMENT.md)
 - [Thiết lập HTTPS/ACME](docs/HTTPS-SETUP.md)
 - [Hướng dẫn nhân viên cửa hàng](docs/USER-GUIDE.md)
+- [Checklist RC — phần kiểm tra thủ công](docs/RC-CHECKLIST.md)
+- [Giấy phép bên thứ ba](docs/THIRD-PARTY-NOTICES.md)
 - [Bảo mật](docs/SECURITY.md)
 - [Lịch sử thay đổi](CHANGELOG.md)
 - [Ghi chú phát triển](docs/DEVELOPMENT-NOTES.md)
+
+## Hạn chế của bản RC
+
+- Chưa kiểm chứng trên Windows Sandbox/VM sạch (máy build không có VM cấu hình); đã thử cài/nâng cấp/gỡ trên máy Windows hiện tại + userData cô lập.
+- Chưa có iPhone/router/Wi-Fi thật để xác nhận Safari, HEIC thật, DNS rebinding, QR Wi-Fi và gia hạn chứng chỉ; xem `docs/RC-CHECKLIST.md`.
+- Bản cài chưa ký số; SmartScreen có thể cảnh báo.
+- Một số advisory còn lại thuộc dev/build (`electron-builder`/`node-tar`), không có trong app.asar.
+- LGPL notices cho libvips/libheif nằm trong `docs/THIRD-PARTY-NOTICES.md`.
 
 ## Giấy phép
 
@@ -169,4 +181,4 @@ Chi tiết: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ---
 
-<sub>Hùng HUB 1.1.0 · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>
+<sub>Hùng HUB 1.1.1-rc.1 Pre-release · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>

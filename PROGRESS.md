@@ -108,6 +108,16 @@ release/HungHUB-Setup-1.0.0.exe
 - Bản packaged đã chạy lại sau build cuối: tiêu đề đúng, server HTTPS 200, first-run = true, storage override hoạt động.
 - Chưa tạo GitHub Release tự động: máy không có `gh` CLI/token. Tạo Release thủ công từ tag `v1.0.0`, đính kèm installer + ZIP.
 
+## RC v1.1.1-rc.1 (2026-12-08)
+
+- Phạm vi: chỉ rà/vá, không thêm tính năng. Đã sửa blocker bảo mật `@fastify/static` (8.3.0 → 11.0.0, high path traversal) và blocker upload WebP EBUSY trên Windows (validate buffer trước rename), hiển thị lý do lỗi từng file.
+- Build sạch từ `dist/release/dist-*` đã xóa; 46 test pass/0 fail; typecheck sạch. Installer `1.1.1-rc.1` cài silent, nâng cấp giữ hash DB, uninstall giữ DB, reinstall OK; first-run wizard OK với userData cô lập.
+- Kiểm thử thực tế trên máy hiện tại: khách mới/cũ, JPG/PNG/WebP, popup + mark-read + badge, ICO client + JPG giả server, file hợp lệ cùng lượt, brand đổi/restore + Customer Web, QR PNG 2482×3509 + PDF, trash/restore, pause 503, backup, sync add/remove, admin API LAN 403, traversal không lộ file, log không token.
+- Local-only: app chỉ listen IP LAN; outbound DuckDNS/Let's Encrypt + DNS công cộng để kiểm tra theo yêu cầu. Không Cloudflare/UPnP/tunnel/telemetry.
+- Chưa kiểm chứng trên máy trống: không có Windows Sandbox/VM cấu hình. Phương án yếu: cài/nâng cấp/gỡ trên máy hiện tại + userData/thư mục ảnh cô lập. Không có iPhone/router/Wi-Fi thật/HEIC thật; ghi trong `docs/RC-CHECKLIST.md`.
+- Tồn tại: installer chưa ký số; firewall Private chưa tự thêm (cần Run as admin); một số advisory dev/build (`electron-builder`/`node-tar`) không nằm trong app.asar; LGPL libvips/libheif cần giữ notices.
+
+
 ## FOLLOWUP v1.1.0 (2026-12-08)
 
 - Bước 1 local-only: đã bỏ Cloudflare (outbound còn DuckDNS/Let's Encrypt + DNS kiểm tra), server chỉ bind IP LAN (không 0.0.0.0), watcher đổi IP rebind + cập nhật DuckDNS, `openExternal` chỉ duckdns.org/letsencrypt.org, script không tự tải VC++/Bun/Git.

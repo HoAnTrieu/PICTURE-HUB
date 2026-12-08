@@ -879,7 +879,10 @@ export function App() {
                 const p = item.file.size ? (item.uploaded / item.file.size) * 100 : 0;
                 return (
                   <div className={`cw-urow ${item.status === 'done' ? 'done' : ''}`} key={item.fileId}>
-                    <span className="name">{item.file.name}</span>
+                    <span className="name">
+                      {item.file.name}
+                      {item.error && <small className="cw-uerr">{item.error}</small>}
+                    </span>
                     <span className="bar">
                       <i style={{ width: `${item.status === 'done' ? 100 : p}%` }} />
                     </span>
