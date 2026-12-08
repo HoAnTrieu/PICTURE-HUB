@@ -760,7 +760,9 @@ export function SettingsPage() {
                     <div className="warn-box danger">
                       <ShieldAlert size={16} />
                       <span>
-                        Chứng chỉ hiện tại là tự ký (chỉ dùng khi phát triển). iPhone sẽ chặn hoặc cảnh báo. Hãy cấu hình tên miền thật và cấp chứng chỉ Let's Encrypt.
+                        {httpsStatus?.staging
+                          ? 'Chứng chỉ hiện tại là Let\'s Encrypt STAGING — iPhone sẽ không tin cậy. Hãy tắt staging và cấp chứng chỉ thật.'
+                          : 'Chứng chỉ hiện tại là tự ký (chỉ dùng khi phát triển). iPhone sẽ chặn hoặc cảnh báo. Hãy cấu hình tên miền thật và cấp chứng chỉ Let\'s Encrypt.'}
                       </span>
                     </div>
                   )}

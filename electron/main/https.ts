@@ -10,6 +10,7 @@ import type { Logger } from './logger';
 import type { SettingsStore } from './settings';
 import type { SecretStore } from './secrets';
 import type { DuckDnsService } from './duckdns';
+import type { DnsCheckResult } from './duckdns';
 import type { HttpsStatus } from '../shared/types';
 import { parseDuckDomain } from '../shared/duckdns';
 import { lanAddresses, primaryLanIp } from './net';
@@ -37,6 +38,19 @@ export interface HttpsProgress {
 }
 
 const CERT_DIR = 'certs';
+
+/** Let's Encrypt staging certificates are intentionally untrusted. */
+export function isStagingIssuer(issuer: string): boolean {
+  return /staging|fake le/i.test(String(issuer ?? ''));
+}
+
+function certLooksStaging(certPem: string): boolean {
+  try {
+    return isStagingIssuer(new X509Certificate(certPem).issuer);
+  } catch {
+    return false;
+  }
+}
 
 export class CertManager extends EventEmitter {
   private readonly dir: string;
@@ -74,6 +88,12 @@ export class CertManager extends EventEmitter {
     if (!this.tls) {
       await this.generateSelfSigned();
     }
+    const cfg = this.settings.get().https;
+    if (cfg.mode === 'acme' && cfg.staging && !this.isSecure()) {
+      // Staging is a one-off verification switch, never a persistent runtime
+      // setting. An old staging cert must not block a later production issue.
+      this.settings.updateQuiet({ https: { staging: false } });
+    }
     this.emit('changed');
   }
 
@@ -86,7 +106,13 @@ export class CertManager extends EventEmitter {
       const expiresAt = new Date(parsed.validTo).toISOString();
       this.keyPem = key;
       this.certPem = cert;
-      this.meta = { ...meta, expiresAt };
+      const staging = certLooksStaging(cert);
+      this.meta = { ...meta, expiresAt, staging: meta.staging === true || staging };
+      if (staging) {
+        this.logger.warn('https', 'Chứng chỉ hiện tại là Let\'s Encrypt STAGING, không được iPhone tin cậy; cần cấp chứng chỉ thật.');
+        // A staging cert must never make the next attempt "staging only" again.
+        this.settings.updateQuiet({ https: { staging: false } });
+      }
       this.logger.info('https', `Đã nạp chứng chỉ ${meta.mode} cho ${meta.domain || 'LAN IP'}`);
     } catch {
       this.keyPem = null;
@@ -194,6 +220,7 @@ export class CertManager extends EventEmitter {
       running: !!this.tls,
       error: this.lastError,
       issuing: this.issuing,
+      staging: this.meta?.staging === true,
       pendingManual: this.manual
         ? { fqdn: this.manual.fqdn, value: this.manual.value, domain: this.manual.domain }
         : null,
@@ -391,6 +418,19 @@ export class CertManager extends EventEmitter {
     this.manual.reject(new Error('Đã huỷ yêu cầu cấp chứng chỉ.'));
     this.manual = null;
     this.emit('status');
+  }
+
+  /** Checks that the configured domain points at the current LAN address. */
+  async verifyDns(): Promise<DnsCheckResult | null> {
+    const cfg = this.settings.get().https;
+    if (cfg.mode !== 'acme' || !cfg.domain) return null;
+    const ip = cfg.lanIp || primaryLanIp();
+    if (!ip) return null;
+    try {
+      return await this.duck.checkDns(cfg.domain, ip);
+    } catch {
+      return null;
+    }
   }
 
   async autoRenew(): Promise<void> {

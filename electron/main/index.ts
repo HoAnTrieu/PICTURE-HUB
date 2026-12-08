@@ -604,6 +604,16 @@ async function boot() {
     setTimeout(() => {
       void certs.autoRenew();
     }, 12000);
+    setTimeout(() => {
+      void certs.verifyDns().then((dns) => {
+        if (!dns || dns.public.length === 0 || dns.publicMatches) return;
+        broadcast({
+          type: 'toast',
+          kind: 'error',
+          message: `Tên miền HTTPS đang trỏ về ${dns.public[0]}, không phải IP LAN hiện tại. Mở Trợ lý tên miền để cập nhật.`,
+        });
+      });
+    }, 7000);
   }
 }
 

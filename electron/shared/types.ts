@@ -320,6 +320,7 @@ export interface HttpsStatus {
   running: boolean;
   error: string | null;
   issuing: boolean;
+  staging: boolean;
   pendingManual: { fqdn: string; value: string; domain: string } | null;
   accessUrls: string[];
 }

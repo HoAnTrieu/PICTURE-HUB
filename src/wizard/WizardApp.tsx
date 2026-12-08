@@ -32,6 +32,11 @@ function appMark(init: WizardInit | null) {
   return init?.brand.name ?? 'Hùng';
 }
 
+function friendlyError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return message.replace(/^Error invoking remote method '[^']+':\s*(?:Error:\s*)?/, '');
+}
+
 export function WizardApp() {
   const [init, setInit] = useState<WizardInit | null>(null);
   const [step, setStep] = useState(0);
@@ -71,7 +76,7 @@ export function WizardApp() {
         setHttps(value.https);
         if (value.https.secure) setStep(7);
       })
-      .catch((err: Error) => setError(err.message));
+      .catch((err: Error) => setError(friendlyError(err)));
     return api.onProgress((event) => setProgress(event));
   }, []);
 
@@ -85,7 +90,7 @@ export function WizardApp() {
       next?.();
       return result;
     } catch (err) {
-      setError((err as Error).message);
+      setError(friendlyError(err));
       return null;
     } finally {
       setBusy(false);
@@ -133,7 +138,7 @@ export function WizardApp() {
         setQr(await window.hhWizard.qr());
         setStep(7);
       })
-      .catch((err: Error) => setError(err.message))
+      .catch((err: Error) => setError(friendlyError(err)))
       .finally(() => setBusy(false));
   };
 

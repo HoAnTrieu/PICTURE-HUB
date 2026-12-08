@@ -6,6 +6,7 @@ import { Db } from '../electron/main/db';
 import { Logger } from '../electron/main/logger';
 import { SecretStore } from '../electron/main/secrets';
 import { DuckDnsService } from '../electron/main/duckdns';
+import { isStagingIssuer } from '../electron/main/https';
 import {
   buildDuckUpdateUrl,
   isPrivateIPv4,
@@ -92,8 +93,7 @@ describe('DuckDNS client and secret storage', () => {
     logger.close();
   });
 
-  test('DPAPI-style codec stores only ciphertext', () => {
-    const dir = tempDir('hh-secret-');
+  test('DPAPI-style codec stores only ciphertext', () => {    const dir = tempDir('hh-secret-');
     const db = new Db(path.join(dir, 'test.sqlite'));
     const codec = {
       available: () => true,
@@ -110,5 +110,12 @@ describe('DuckDNS client and secret storage', () => {
     secrets.setDuckdnsToken(null);
     expect(secrets.getDuckdnsToken()).toBeNull();
     db.close();
+  });
+
+  test('detects untrusted Let\'s Encrypt staging issuers', () => {
+    expect(isStagingIssuer("CN=(STAGING) Dastardly Durum YR1\nO=Let's Encrypt")).toBe(true);
+    expect(isStagingIssuer("CN=Fake LE Intermediate X1")).toBe(true);
+    expect(isStagingIssuer("CN=E6\nO=Let's Encrypt")).toBe(false);
+    expect(isStagingIssuer('CN=PhotoHub Local')).toBe(false);
   });
 });

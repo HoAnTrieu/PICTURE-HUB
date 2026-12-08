@@ -56,7 +56,9 @@ export class WizardService {
   }
 
   private resolve(input: { subdomain: string; token?: string; ip: string }) {
-    const parsed = parseDuckDomain(input.subdomain);
+    const raw = String(input.subdomain ?? '').trim().toLowerCase();
+    const full = raw.includes('.') ? raw : `${raw}.duckdns.org`;
+    const parsed = parseDuckDomain(full);
     if (!parsed) throw new Error('Tên miền phụ chưa đúng. Ví dụ: tiemcuaban (không cần .duckdns.org).');
     const ip = String(input.ip ?? '').trim();
     if (!isPrivateIPv4(ip)) throw new Error('IP LAN không hợp lệ. Hãy chọn một địa chỉ trong danh sách.');

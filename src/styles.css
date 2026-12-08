@@ -1448,8 +1448,7 @@ html[data-theme='dark'] .toast {
   bottom: 22px;
   z-index: 85;
   width: 360px;
-  display: flex;
-  flex-direction: column-reverse;
+  display: grid;
   gap: 10px;
   pointer-events: none;
 }
