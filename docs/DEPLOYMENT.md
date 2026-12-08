@@ -1,14 +1,14 @@
-# Triển khai Hùng HUB
+# Triển khai Photohub
 
 ## 1. Gói cần có
 
-- `HungHUB-Setup-1.1.1-rc.3.exe`
+- `HungHUB-Setup-1.1.1-rc.4.exe`
 - `scripts\check-and-install.bat` (trong ZIP triển khai)
 - `README-TRIEN-KHAI.md`
 - `docs\HTTPS-SETUP.md`
 - `config.example.json` (chỉ tham khảo, không chứa bí mật)
 
-ZIP triển khai: `dist/HungHUB-v1.1.1-rc.3-deploy.zip`.
+ZIP triển khai: `dist/HungHUB-v1.1.1-rc.4-deploy.zip`.
 
 ## 2. Máy cửa hàng
 
@@ -27,7 +27,7 @@ ZIP triển khai: `dist/HungHUB-v1.1.1-rc.3-deploy.zip`.
 3. Trong installer: chọn thư mục cài (mặc định per-user), bấm Install.
 4. Mở app → first-run wizard:
    - Chọn thư mục ảnh (ví dụ `D:\AnhCuaTiem`).
-   - Đặt tên thương hiệu (mặc định **Hùng**; HUB cố định).
+   - Đặt tên thương hiệu (mặc định **Photohub**; hậu tố HUB/hub màu vàng).
    - Kiểm tra Customer Web/HTTPS/Wi-Fi.
 5. Windows Firewall: nếu có hộp thoại, chọn **Allow on Private networks** (không chọn Public).
 
@@ -46,7 +46,7 @@ ZIP triển khai: `dist/HungHUB-v1.1.1-rc.3-deploy.zip`.
 - Rule mẫu (PowerShell Administrator):
 
 ```powershell
-New-NetFirewallRule -DisplayName "Hùng HUB Customer Web" `
+New-NetFirewallRule -DisplayName "Photohub Customer Web" `
   -Direction Inbound -Action Allow -Protocol TCP -LocalPort 8443 -Profile Private
 ```
 
@@ -95,7 +95,7 @@ Dữ liệu nằm ở `%APPDATA%\HungHUB` và thư mục ảnh đã chọn — k
 
 ## 7. Gỡ cài đặt
 
-- Settings Windows → Apps → Hùng HUB → Uninstall, hoặc `Uninstall HungHUB.exe`.
+- Settings Windows → Apps → Photohub → Uninstall, hoặc `Uninstall HungHUB.exe`.
 - Không tự xoá `%APPDATA%\HungHUB` hay thư mục ảnh. Muốn xoá dữ liệu, làm thủ công sau khi đã sao lưu.
 
 ## 8. Sự cố thường gặp
@@ -112,4 +112,4 @@ Chi tiết: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## 9. Môi trường sạch chưa kiểm chứng
 
-Bản RC 1.1.1-rc.3 đã được cài/nâng cấp/gỡ trên máy Windows hiện tại và chạy bản packaged. Chưa có VM Windows sạch hoặc iPhone thật trong môi trường build; checklist trên là các bước cần xác nhận tại cửa hàng.
+Bản RC 1.1.1-rc.4 đã được cài/nâng cấp/gỡ trên máy Windows hiện tại và chạy bản packaged. Chưa có VM Windows sạch hoặc iPhone thật trong môi trường build; checklist trên là các bước cần xác nhận tại cửa hàng.

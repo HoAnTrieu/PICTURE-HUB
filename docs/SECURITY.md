@@ -1,4 +1,4 @@
-# Bảo mật Hùng HUB
+# Bảo mật Photohub
 
 ## Mô hình
 

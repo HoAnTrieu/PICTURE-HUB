@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import QRCode from 'qrcode';
 import type { AppSettings } from '../shared/types';
-import { escapeHtml, makeBrand } from '../shared/brand';
+import { escapeHtml, makeBrand, brandParts } from '../shared/brand';
 
 export function wifiPayload(ssid: string, password: string, security: string): string {
   const esc = (v: string) => v.replace(/([\\;,:"])/g, '\\$1');
@@ -52,6 +52,12 @@ export async function getQrPayload(settings: AppSettings, accessUrl: string) {
     instructions: q.instructions,
     title: q.title || `Gửi ảnh cho ${brand.full}`,
     subtitle: q.subtitle,
+    eyebrow: q.eyebrow,
+    studioTitle: q.studioTitle,
+    studioSubtitle: q.studioSubtitle,
+    perks: q.perks,
+    footerNote: q.footerNote,
+    accessLabel: q.accessLabel,
     accent: q.accent,
     logoDataUrl: q.logoDataUrl,
   };
@@ -84,6 +90,7 @@ function fontsCss(dir: string): string {
 export function buildPosterHtml(data: PosterData): string {
   const { settings, accessUrl } = data;
   const brand = makeBrand(settings.brand.name);
+  const parts = brandParts(settings.brand.name);
   const q = settings.qr;
   const accent = /^#[0-9a-f]{6}$/i.test(q.accent) ? q.accent : '#F5C242';
   const instructions = (q.instructions.length ? q.instructions : ['Kết nối Wi-Fi', 'Quét mã QR', 'Chọn ảnh', 'Gửi ảnh'])
@@ -111,7 +118,7 @@ body{position:relative;overflow:hidden}
   radial-gradient(700px 400px at 0% 100%, rgba(11,11,12,.06), transparent 60%);pointer-events:none}
 header,main,footer{position:relative;z-index:1}
 header{display:flex;align-items:center;justify-content:space-between;padding-bottom:26px;border-bottom:1.5px solid rgba(11,11,12,.14)}
-.brand{display:flex;align-items:baseline;gap:12px;font-family:Playfair,Georgia,serif;font-weight:700;font-size:${brandSize}px;letter-spacing:-2px;line-height:1;max-width:760px;white-space:nowrap;overflow:hidden}
+.brand{display:flex;align-items:baseline;gap:12px;font-family:Playfair,Georgia,serif;font-weight:700;font-size:${brandSize}px;letter-spacing:-2px;line-height:1.15;padding-bottom:8px;max-width:760px;white-space:nowrap;overflow:hidden}
 .brand b{font-family:BVP,sans-serif;font-weight:800;font-size:${brandHubSize}px;letter-spacing:5px;color:#F5C242;-webkit-text-stroke:1.2px rgba(11,11,12,.16);flex:0 0 auto}
 .studio{font-size:14px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:rgba(11,11,12,.5);text-align:right;line-height:1.6}
 main{flex:1;padding-top:48px;display:flex;flex-direction:column;justify-content:space-between}
@@ -151,13 +158,13 @@ footer{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
 .logo{position:absolute;right:68px;top:0;height:44px;width:44px;object-fit:contain;border-radius:12px;background:#fff;padding:4px;border:1px solid rgba(11,11,12,.08)}
 </style></head><body><div class="page">
 <header>
-  <div class="brand">${escapeHtml(brand.name)} <b>${brand.fixed}</b></div>
+  <div class="brand">${escapeHtml(parts.name)} <b>${parts.fixed}</b></div>
   ${logoSrc}
-  <div class="studio">Photo studio<br>nhận ảnh trực tuyến</div>
+  <div class="studio">${escapeHtml(q.studioTitle)}<br>${escapeHtml(q.studioSubtitle)}</div>
 </header>
 <main>
   <div class="hero">
-    <div class="eyebrow">Không cần cài ứng dụng</div>
+    <div class="eyebrow">${escapeHtml(q.eyebrow)}</div>
     <h1>${escapeHtml(title)}</h1>
     <p class="lead">${escapeHtml(q.subtitle || 'Kết nối Wi-Fi và quét mã để gửi ảnh cho tiệm. Ảnh được giữ nguyên chất lượng gốc.')}</p>
   </div>
@@ -178,15 +185,15 @@ footer{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;
     </section>
   </div>
   <div class="perks">
-    <div><b>Ảnh gốc, không nén</b><span>Giữ nguyên chất lượng từ máy của bạn</span></div>
-    <div><b>iPhone &amp; Android</b><span>Hỗ trợ HEIC, JPG, PNG, WebP…</span></div>
-    <div><b>Riêng tư tuyệt đối</b><span>Ảnh chỉ lưu trên máy của tiệm</span></div>
+    ${q.perks
+      .map((perk) => `<div><b>${escapeHtml(perk.title)}</b><span>${escapeHtml(perk.text)}</span></div>`)
+      .join('')}
   </div>
   <ul class="steps">${instructions}</ul>
 </main>
 <footer>
-  <div class="note">Ảnh iPhone (HEIC), JPG, PNG… đều được hỗ trợ.<br>Nếu cần hỗ trợ, vui lòng gọi nhân viên của tiệm.</div>
-  <div class="url"><small>Địa chỉ gửi ảnh</small>${escapeHtml(accessUrl)}</div>
+  <div class="note">${escapeHtml(q.footerNote).replace(/\n/g, '<br>')}</div>
+  <div class="url"><small>${escapeHtml(q.accessLabel)}</small>${escapeHtml(accessUrl)}</div>
 </footer>
 </div></body></html>`;
 }

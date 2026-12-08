@@ -269,7 +269,7 @@ export function SettingsPage() {
                   <div>
                     <h3>Thương hiệu của tiệm</h3>
                     <p>
-                      Phần tên có thể đổi. Chữ <b>HUB</b> màu vàng là cố định, giúp nhận diện thương hiệu.
+                      Phần tên có thể đổi. Hậu tố <b>HUB</b> màu vàng giữ nhận diện thương hiệu.
                     </p>
                   </div>
                   <button className="btn btn-sm" onClick={() => void restoreBrand()} disabled={saving === 'brand'}>

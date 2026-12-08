@@ -81,7 +81,7 @@ File bị xoá/di chuyển ngoài app → trạng thái **Bị thiếu file**. H
 ## Dữ liệu & backup
 
 **Khôi phục lỗi**
-- File ZIP phải do Hùng HUB tạo, còn manifest + database.
+- File ZIP phải do Photohub tạo, còn manifest + database.
 - Không giải nén/sửa ZIP.
 - App giữ database cũ `*.pre-restore`; liên hệ hỗ trợ trước khi xoá.
 

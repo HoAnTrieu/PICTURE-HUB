@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppEvent, AppPaths } from '../shared/types';
-import { escapeHtml, makeBrand } from '../shared/brand';
+import { escapeHtml, makeBrand, brandParts } from '../shared/brand';
 import { Db } from './db';
 import { Repo } from './repo';
 import { SettingsStore } from './settings';
@@ -30,7 +30,7 @@ protocol.registerSchemesAsPrivileged([
   },
 ]);
 
-app.setName('Hung HUB');
+app.setName('Photohub');
 app.setAppUserModelId('com.hunghub.app');
 // Optional override for portable installs and isolated integration tests.
 app.setPath(
@@ -293,6 +293,7 @@ function createSplash() {
   const playfair = `${font('playfair-vi.woff2')}${'|'}${font('playfair-latin.woff2')}`;
   const [bvpVi, bvpLat] = bvp800.split('|');
   const [pfVi, pfLat] = playfair.split('|');
+  const parts = brandParts(settings.get().brand.name);
   const html = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:"><style>
   @font-face{font-family:BVP;font-weight:800;src:url(data:font/woff2;base64,${bvpVi}) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+1EA0-1EF9}
   @font-face{font-family:BVP;font-weight:800;src:url(data:font/woff2;base64,${bvpLat}) format('woff2')}
@@ -310,7 +311,7 @@ function createSplash() {
   .bar i{display:block;height:100%;width:40%;border-radius:2px;background:#F5C242;animation:load 1.15s cubic-bezier(.4,0,.2,1) infinite}
   @keyframes load{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}
   </style></head><body><div class="wrap"><div class="glow"></div><div class="glow2"></div>
-  <div class="word">${escapeHtml(brand.name)}<b>${brand.fixed}</b></div>
+  <div class="word">${escapeHtml(parts.name)}<b>${parts.fixed}</b></div>
   <div class="sub">Photo intake studio</div><div class="bar"><i></i></div></div></body></html>`;
   splash = new BrowserWindow({
     width: 480,
@@ -645,6 +646,7 @@ function scheduleJobs() {
       void certs.autoRenew().catch(() => undefined);
       void thumbs.prune(60).catch(() => undefined);
       repo.pruneHistory();
+      repo.pruneEmptySubmissions();
     }, 12 * 60 * 60 * 1000),
   );
   timers.push(

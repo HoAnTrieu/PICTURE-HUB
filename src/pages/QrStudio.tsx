@@ -7,7 +7,6 @@ import {
   Info,
   Loader2,
   Plus,
-  Printer,
   QrCode,
   Save,
   Trash2,
@@ -80,12 +79,11 @@ export function QrStudioPage() {
     return true;
   };
 
-  const exportAs = async (kind: 'png' | 'pdf' | 'print') => {
+  const exportAs = async (kind: 'png' | 'pdf') => {
     if (!(await ensureSaved())) return;
     setExporting(kind);
     try {
-      const res =
-        kind === 'png' ? await window.hh.qr.exportPng() : kind === 'pdf' ? await window.hh.qr.exportPdf() : await window.hh.qr.print();
+      const res = kind === 'png' ? await window.hh.qr.exportPng() : await window.hh.qr.exportPdf();
       if (res.message) toast(res.ok === false ? 'error' : 'success', res.message);
     } catch (err) {
       toast('error', (err as Error).message);
@@ -109,9 +107,6 @@ export function QrStudioPage() {
           </button>
           <button className="btn" onClick={() => void exportAs('pdf')} disabled={!!exporting}>
             {exporting === 'pdf' ? <Spinner /> : <FileText size={15} />} PDF
-          </button>
-          <button className="btn" onClick={() => void exportAs('print')} disabled={!!exporting}>
-            <Printer size={15} /> In
           </button>
           <button className="btn btn-gold" onClick={() => void save()} disabled={saving}>
             {saving ? <Spinner /> : <Save size={15} />} Lưu
@@ -168,6 +163,59 @@ export function QrStudioPage() {
               <div className="field">
                 <label>Mô tả ngắn</label>
                 <input className="input" value={draft.subtitle} maxLength={140} onChange={(e) => setQr({ subtitle: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>Dòng giới thiệu (eyebrow)</label>
+                <input className="input" value={draft.eyebrow} maxLength={80} onChange={(e) => setQr({ eyebrow: e.target.value })} />
+              </div>
+              <div className="field">
+                <label>Ba điểm nổi bật</label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {draft.perks.map((perk, index) => (
+                    <div key={index} className="row" style={{ alignItems: 'stretch' }}>
+                      <span className="pill gold" style={{ width: 26, justifyContent: 'center', padding: 0, flex: '0 0 26px' }}>
+                        {index + 1}
+                      </span>
+                      <input
+                        className="input"
+                        style={{ flex: '0 0 38%' }}
+                        value={perk.title}
+                        maxLength={60}
+                        placeholder="Tiêu đề"
+                        onChange={(e) =>
+                          setQr({
+                            perks: draft.perks.map((item, i) => (i === index ? { ...item, title: e.target.value } : item)),
+                          })
+                        }
+                      />
+                      <input
+                        className="input"
+                        value={perk.text}
+                        maxLength={120}
+                        placeholder="Mô tả"
+                        onChange={(e) =>
+                          setQr({
+                            perks: draft.perks.map((item, i) => (i === index ? { ...item, text: e.target.value } : item)),
+                          })
+                        }
+                      />
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <label>Ghi chú chân bảng</label>
+                <textarea
+                  className="textarea"
+                  rows={3}
+                  value={draft.footerNote}
+                  maxLength={300}
+                  onChange={(e) => setQr({ footerNote: e.target.value })}
+                />
+              </div>
+              <div className="field">
+                <label>Nhãn địa chỉ gửi ảnh</label>
+                <input className="input" value={draft.accessLabel} maxLength={40} onChange={(e) => setQr({ accessLabel: e.target.value })} />
               </div>
               <div className="field">
                 <label>Các bước hướng dẫn</label>
@@ -261,6 +309,25 @@ export function QrStudioPage() {
               </div>
             </div>
             <div className="setting-block-body">
+              <div className="field">
+                <label>Dòng studio trên đầu bảng</label>
+                <div className="form-grid">
+                  <input
+                    className="input"
+                    value={draft.studioTitle}
+                    maxLength={60}
+                    placeholder="Photo studio"
+                    onChange={(e) => setQr({ studioTitle: e.target.value })}
+                  />
+                  <input
+                    className="input"
+                    value={draft.studioSubtitle}
+                    maxLength={80}
+                    placeholder="Nhận ảnh trực tuyến"
+                    onChange={(e) => setQr({ studioSubtitle: e.target.value })}
+                  />
+                </div>
+              </div>
               <div className="setting-row">
                 <div className="sr-text">
                   <b>Logo của tiệm</b>
@@ -338,13 +405,13 @@ export function QrStudioPage() {
               <div className="poster-head">
                 <Wordmark name={brand.name} size={34} />
                 <div className="studio">
-                  Photo studio
+                  {draft.studioTitle}
                   <br />
-                  nhận ảnh trực tuyến
+                  {draft.studioSubtitle}
                 </div>
               </div>
               <div className="poster-main">
-                <div className="poster-eyebrow">Không cần cài ứng dụng</div>
+                <div className="poster-eyebrow">{draft.eyebrow}</div>
                 <h1>{draft.title || `Gửi ảnh cho ${brand.full}`}</h1>
                 <p className="lead">{draft.subtitle || 'Kết nối Wi-Fi và quét mã để gửi ảnh cho tiệm. Ảnh được giữ nguyên chất lượng gốc.'}</p>
                 <div className="poster-cards">
@@ -366,18 +433,12 @@ export function QrStudioPage() {
                   </div>
                 </div>
                 <div className="poster-perks">
-                  <div>
-                    <b>Ảnh gốc, không nén</b>
-                    <span>Giữ nguyên chất lượng từ máy của bạn</span>
-                  </div>
-                  <div>
-                    <b>iPhone &amp; Android</b>
-                    <span>Hỗ trợ HEIC, JPG, PNG, WebP…</span>
-                  </div>
-                  <div>
-                    <b>Riêng tư tuyệt đối</b>
-                    <span>Ảnh chỉ lưu trên máy của tiệm</span>
-                  </div>
+                  {draft.perks.map((perk, index) => (
+                    <div key={index}>
+                      <b>{perk.title}</b>
+                      <span>{perk.text}</span>
+                    </div>
+                  ))}
                 </div>
                 <div className="poster-steps">
                   {draft.instructions.map((text, i) => (
@@ -389,13 +450,9 @@ export function QrStudioPage() {
                 </div>
               </div>
               <div className="poster-foot">
-                <div>
-                  Ảnh iPhone (HEIC), JPG, PNG… đều được hỗ trợ.
-                  <br />
-                  Cần hỗ trợ, vui lòng gọi nhân viên của tiệm.
-                </div>
+                <div style={{ whiteSpace: 'pre-line' }}>{draft.footerNote}</div>
                 <div style={{ textAlign: 'right' }}>
-                  <small>ĐỊA CHỈ GỬI ẢNH</small>
+                  <small>{draft.accessLabel}</small>
                   <b>{accessUrl}</b>
                 </div>
               </div>

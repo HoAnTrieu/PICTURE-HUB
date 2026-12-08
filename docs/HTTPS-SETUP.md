@@ -2,7 +2,7 @@
 
 Mục tiêu: `https://tiemcuaban.duckdns.org:8443` mở trên iPhone **không cảnh báo**, không cần khách cài chứng chỉ, **không mở cổng, không chỉnh router, không đưa app ra Internet**.
 
-Cách nhanh nhất: **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền**. Trợ lý là cửa sổ riêng, có shortcut **Hùng HUB - Trợ lý tên miền** trong Start Menu.
+Cách nhanh nhất: **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền**. Trợ lý là cửa sổ riêng, có shortcut **Photohub - Trợ lý tên miền** trong Start Menu.
 
 ## 1. Vì sao cần tên miền?
 

@@ -21,7 +21,7 @@ Script tiện dụng: `scripts/setup-dev.bat`, `scripts/check-and-install.bat`, 
 
 ## Kiểm thử đã chạy
 
-- 46 test pass: phone, brand/XSS, path traversal, CIDR, magic bytes, DB/migration, merge, upload resume/idempotent, crash recovery, sync rename/missing, streaming backup restore, 50k perf, notification lifecycle, DuckDNS URL/secret storage, file allowlist/corrupt decode, staging-cert detection, WebP rename.
+- 47 test pass: phone, brand/XSS, path traversal, CIDR, magic bytes, DB/migration, merge, upload resume/idempotent, crash recovery, sync rename/missing, streaming backup restore, 50k perf, notification lifecycle, DuckDNS URL/secret storage, file allowlist/corrupt decode, staging-cert detection, WebP rename, empty-submission prune.
 - Upload thật JPG + HEIC (718 KB): file gốc `.heic`, thumbnail WebP, preview.
 - Admin API: loopback 200, LAN 403.
 - QR PNG 2480×3508, PDF A4.

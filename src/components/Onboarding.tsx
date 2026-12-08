@@ -118,7 +118,7 @@ export function Onboarding() {
           {step === 2 && (
             <>
               <h2>Đặt tên thương hiệu</h2>
-              <p>Phần tên có thể đổi bất cứ lúc nào trong Cài đặt. Chữ HUB màu vàng được giữ cố định.</p>
+              <p>Phần tên có thể đổi bất cứ lúc nào trong Cài đặt. Hậu tố HUB màu vàng giữ nhận diện thương hiệu.</p>
               <div className="field">
                 <label>Tên của tiệm</label>
                 <input className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={brand.defaultName} />

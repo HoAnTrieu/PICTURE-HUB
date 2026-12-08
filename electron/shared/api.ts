@@ -35,6 +35,12 @@ export interface QrPayload {
   instructions: string[];
   title: string;
   subtitle: string;
+  eyebrow: string;
+  studioTitle: string;
+  studioSubtitle: string;
+  perks: { title: string; text: string }[];
+  footerNote: string;
+  accessLabel: string;
   accent: string;
   logoDataUrl: string | null;
 }

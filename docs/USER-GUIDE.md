@@ -1,10 +1,10 @@
-# Hướng dẫn sử dụng Hùng HUB
+# Hướng dẫn sử dụng Photohub
 
 Dành cho nhân viên cửa hàng. Ảnh trong tài liệu là dữ liệu mẫu.
 
 ## 1. Mở tiệm mỗi ngày
 
-1. Mở **Hùng HUB** trên máy tính tiệm.
+1. Mở **Photohub** trên máy tính tiệm.
 2. Kiểm tra Dashboard: **Đang nhận ảnh**, Customer Web **Đang chạy**, HTTPS **Hợp lệ** (nếu đã cấu hình).
 3. Kiểm tra dung lượng ổ ảnh; nếu “Sắp đầy”, dọn thùng rác hoặc đổi ổ.
 4. Điện thoại khách kết nối Wi-Fi; bảng QR đã in sẵn.
@@ -56,9 +56,9 @@ Vào **Lượt gửi ảnh**:
 ## 7. QR & bảng in
 
 1. Nhập SSID/mật khẩu Wi-Fi.
-2. Nhập tiêu đề, mô tả, các bước, chọn logo/màu nhấn.
-3. **Lưu** → xem trước bảng A4.
-4. Xuất **PNG** hoặc **PDF**, hoặc bấm **In**.
+2. Tùy chỉnh tiêu đề, mô tả, dòng giới thiệu, tên studio, 3 điểm nổi bật, ghi chú chân bảng, nhãn địa chỉ, logo và màu nhấn.
+3. Nhấn **Lưu** → xem trước bảng A4.
+4. Xuất **PNG** hoặc **PDF** (không còn nút In; in trực tiếp từ file PNG/PDF).
 5. Khi đổi tên thương hiệu, bảng QR cập nhật theo; URL không đổi.
 
 ## 8. Thùng rác & dung lượng
@@ -85,7 +85,7 @@ Vào **Lượt gửi ảnh**:
 
 ## 11. Trợ lý tên miền (HTTPS miễn phí)
 
-1. **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền** (hoặc Start Menu → *Hùng HUB - Trợ lý tên miền*).
+1. **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền** (hoặc Start Menu → *Photohub - Trợ lý tên miền*).
 2. Làm theo 8 bước: mở DuckDNS → đăng nhập → tạo tên miền phụ → nhập token → chọn IP LAN → kiểm tra DNS → cấp chứng chỉ → nhận QR.
 3. Token DuckDNS lưu mã hóa trên máy; không gửi cho ai. Không cần mở cổng/router.
 4. App tự cập nhật bản ghi A khi IP đổi và tự gia hạn khi còn ≤ 21 ngày.

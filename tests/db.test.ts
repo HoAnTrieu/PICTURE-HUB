@@ -105,6 +105,8 @@ describe('database and repository', () => {
       size: 20,
       sha256: 'b',
     });
+    repo.refreshSubmissionCounters(subA.id);
+    repo.refreshSubmissionCounters(subB.id);
     const merged = repo.mergeCustomers(a.id, b.id);
     expect(merged.id).toBe(b.id);
     expect(repo.listSubmissions({}).total).toBe(2);
@@ -119,6 +121,16 @@ describe('database and repository', () => {
     const { db, repo } = setup();
     const c = repo.findOrCreateCustomer({ phone: '0901234567', name: 'An' });
     const s = repo.createSubmission({ customerId: c.id, uploadId: 'upload-9' });
+    repo.insertPhoto({
+      submissionId: s.id,
+      customerId: c.id,
+      relPath: 'photo.jpg',
+      fileName: 'photo.jpg',
+      ext: 'jpg',
+      mime: 'image/jpeg',
+      size: 10,
+      sha256: 'photo',
+    });
     repo.refreshSubmissionCounters(s.id);
     const n = repo.createNotification({ submissionId: s.id, title: 'Ảnh mới', body: '1 ảnh', photoCount: 1 });
     expect(repo.unreadNotifications()).toBe(1);
@@ -127,6 +139,18 @@ describe('database and repository', () => {
     expect(repo.listNotifications().length).toBe(1);
     expect(repo.totals().submissionsTotal).toBe(1);
     expect(repo.totals().customersTotal).toBe(1);
+    db.close();
+  });
+
+  test('hides and prunes submissions without files', () => {
+    const { db, repo } = setup();
+    const c = repo.findOrCreateCustomer({ phone: '0901234567', name: 'An' });
+    const old = new Date(Date.now() - 2 * 86400000).toISOString();
+    repo.createSubmission({ customerId: c.id, uploadId: 'empty-1', createdAt: old });
+    expect(repo.listSubmissions({}).total).toBe(0);
+    expect(repo.totals().submissionsTotal).toBe(0);
+    expect(repo.todayCounts().submissions).toBe(0);
+    repo.pruneEmptySubmissions(1);
     db.close();
   });
 });

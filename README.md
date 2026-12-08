@@ -1,16 +1,16 @@
-# <img src="docs/brand/wordmark.svg" width="360" alt="Hùng HUB">
+# <img src="docs/brand/wordmark.svg" width="360" alt="Photohub">
 
 **Tiếp nhận ảnh, thư viện ảnh và khách hàng cho cửa hàng chụp ảnh — chạy hoàn toàn trên máy Windows của tiệm.**
 
 Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viên nhận thông báo tức thì, quản lý ảnh gốc, khách hàng và đồng bộ với Windows Explorer — không cloud, không phí hằng tháng.
 
-[![Version](https://img.shields.io/badge/version-1.1.1--rc.3-E5AD1C?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.1--rc.4-E5AD1C?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0B0B0C?style=flat-square)](#yêu-cầu-hệ-thống)
-[![Tests](https://img.shields.io/badge/tests-46%20passed-2F7D5C?style=flat-square)](tests)
+[![Tests](https://img.shields.io/badge/tests-47%20passed-2F7D5C?style=flat-square)](tests)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)](https://www.electronjs.org/)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-B23A2A?style=flat-square)](LICENSE)
 
-> **Pre-release RC3 (1.1.1-rc.3)** — bản test, chưa phải phát hành chính thức. Xem `docs/RC-CHECKLIST.md` cho các mục cần kiểm tra trên iPhone/router thật.
+> **Pre-release RC4 (1.1.1-rc.4)** — bản test, chưa phải phát hành chính thức. Xem `docs/RC-CHECKLIST.md` cho các mục cần kiểm tra trên iPhone/router thật.
 >
 > Ảnh trong tài liệu dùng dữ liệu mẫu, không phải khách hàng thật.
 
@@ -37,8 +37,9 @@ Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viê
 - **Thư viện**: virtualized cho thư viện lớn, thumbnail cache, tìm/lọc theo khách/ngày/định dạng, chọn nhiều, mở Explorer/app ngoài, xuất ảnh, thùng rác có phục hồi.
 - **Mini CRM**: hồ sơ tự tạo, lịch sử, phân loại mới/quay lại/thân thiết, ghi chú, chỉnh sửa, hợp nhất trùng, xuất CSV.
 - **Đồng bộ Explorer**: thêm/xoá/đổi tên/di chuyển file; ảnh chưa rõ chủ; file mất chỉ đánh dấu “thiếu”, không xoá hồ sơ/lịch sử.
-- **Settings & thương hiệu**: live preview, “Khôi phục mặc định”, đổi tên không ảnh hưởng DB/ảnh/URL/chứng chỉ; một nguồn cấu hình duy nhất.
-- **QR & bảng in**: QR Wi-Fi + QR HTTPS, logo/tiêu đề/hướng dẫn, xuất PNG 2480×3508 và PDF A4.
+- **Settings & thương hiệu**: live preview, "Khôi phục mặc định", đổi tên không ảnh hưởng DB/ảnh/URL/chứng chỉ; một nguồn cấu hình duy nhất.
+- **QR & bảng in**: QR Wi-Fi + QR HTTPS; tùy chỉnh tiêu đề, mô tả, eyebrow, tên studio, 3 điểm nổi bật, ghi chú, nhãn địa chỉ, logo, màu nhấn; xuất PNG 2480×3508 và PDF A4 (không còn nút In).
+- **Thương hiệu mặc định Photohub**: tên có thể đổi, hậu tố HUB/hub màu vàng; icon PH đen trên nền vàng.
 - **HTTPS**: **Trợ lý tên miền DuckDNS** (tự cập nhật A, kiểm tra DNS, Let's Encrypt staging → thật), tự gia hạn, cảnh báo hạn; DNS thủ công cho người rành kỹ thuật; self-signed có cảnh báo rõ cho dev.
 - **Vận hành**: sao lưu/khôi phục streaming, System Tray, khởi động cùng Windows, first-run wizard, nhật ký/chẩn đoán, cảnh báo dung lượng thấp.
 
@@ -73,12 +74,12 @@ flowchart LR
 
 ## Cài đặt nhanh (người dùng cuối)
 
-1. Tải `HungHUB-Setup-1.1.1-rc.3.exe` từ `release/` hoặc GitHub Releases.
+1. Tải `HungHUB-Setup-1.1.1-rc.4.exe` từ `release/` hoặc GitHub Releases.
 2. Chạy installer. Nếu SmartScreen cảnh báo (bản chưa ký số), chọn **More info → Run anyway**.
 3. Mở ứng dụng và làm theo **thiết lập lần đầu**: chọn thư mục ảnh → đặt tên thương hiệu → kiểm tra HTTPS/Wi-Fi.
 4. Cho phép ứng dụng trên **Private network** khi Windows Firewall hỏi.
 
-Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.1-rc.3-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
+Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.1-rc.4-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
 
 ## Phát triển
 
@@ -89,7 +90,7 @@ bun install
 bunx install-electron      # nếu node_modules/electron/dist chưa có
 bun run build              # main + admin + customer web
 bun run start              # chạy app
-bun run check              # typecheck + 46 tests
+bun run check              # typecheck + 47 tests
 bun run dist               # installer NSIS trong release/
 ```
 
@@ -137,7 +138,7 @@ Cách khuyến nghị: mở **Cài đặt → HTTPS/TLS → Mở Trợ lý tên 
 
 ## Tùy chỉnh thương hiệu
 
-Vào **Cài đặt → Thương hiệu**. Phần tên có thể đổi; chữ **HUB** màu vàng cố định. Có live preview desktop/điện thoại/bảng QR, giới hạn ký tự, chống XSS và nút khôi phục mặc định. Tên thương hiệu chỉ là dữ liệu hiển thị — không dùng làm khoá, đường dẫn hay định danh kỹ thuật, nên đổi tên không ảnh hưởng database, ảnh, URL hay chứng chỉ.
+Vào **Cài đặt → Thương hiệu**. Phần tên có thể đổi; hậu tố **HUB/hub** màu vàng giữ nhận diện. Có live preview desktop/điện thoại/bảng QR, giới hạn ký tự, chống XSS và nút khôi phục mặc định. Tên thương hiệu chỉ là dữ liệu hiển thị — không dùng làm khoá, đường dẫn hay định danh kỹ thuật, nên đổi tên không ảnh hưởng database, ảnh, URL hay chứng chỉ.
 
 ## Xử lý sự cố
 
@@ -181,4 +182,4 @@ Chi tiết: [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ---
 
-<sub>Hùng HUB 1.1.1-rc.3 Pre-release · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>
+<sub>Photohub 1.1.1-rc.4 Pre-release · Local-first · Windows 10/11 · Made for photo studios in Việt Nam.</sub>

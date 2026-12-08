@@ -40,14 +40,16 @@ describe('phone normalisation', () => {
 
 describe('brand', () => {
   test('defaults and trims', () => {
-    expect(validateBrandName('   ').value).toBe('Hùng');
+    expect(validateBrandName('   ').value).toBe('Photohub');
     expect(validateBrandName('  Hùng  ').value).toBe('Hùng');
-    expect(validateBrandName(undefined).value).toBe('Hùng');
+    expect(validateBrandName(undefined).value).toBe('Photohub');
   });
 
   test('does not duplicate the fixed HUB suffix', () => {
     expect(validateBrandName('Hùng HUB').value).toBe('Hùng');
     expect(validateBrandName('Studio HUB').value).toBe('Studio');
+    expect(validateBrandName('Photohub').value).toBe('Photohub');
+    expect(makeBrand('Photohub').full).toBe('Photohub');
   });
 
   test('supports Vietnamese accents and safe punctuation', () => {
@@ -62,7 +64,8 @@ describe('brand', () => {
   });
 
   test('wordmark parts and html escaping', () => {
-    expect(brandParts('Hùng')).toEqual({ name: 'Hùng', fixed: 'HUB' });
+    expect(brandParts('Photohub')).toEqual({ name: 'Photo', fixed: 'hub' });
+    expect(brandParts('Studio')).toEqual({ name: 'Studio', fixed: 'HUB' });
     expect(escapeHtml('<b>&"')).toBe('&lt;b&gt;&amp;&quot;');
   });
 });

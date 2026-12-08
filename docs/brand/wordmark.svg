@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-label="Hùng HUB">
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="180" viewBox="0 0 640 180" role="img" aria-label="Photohub">
   <defs>
     <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#FFD15C"/>
@@ -11,7 +11,7 @@
   </defs>
   <rect width="640" height="180" rx="30" fill="#0B0B0C"/>
   <circle cx="560" cy="34" r="140" fill="url(#glow)"/>
-  <text x="44" y="118" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="700" letter-spacing="-4" fill="#FFFFFF">Hùng</text>
-  <text x="290" y="116" font-family="Arial, 'Segoe UI', sans-serif" font-size="66" font-weight="800" letter-spacing="5" fill="url(#gold)">HUB</text>
-  <circle cx="562" cy="94" r="6" fill="#F5C242"/>
+  <text x="44" y="118" font-family="Georgia, 'Times New Roman', serif" font-size="92" font-weight="700" letter-spacing="-4" fill="#FFFFFF">Photo</text>
+  <text x="352" y="116" font-family="Arial, 'Segoe UI', sans-serif" font-size="66" font-weight="800" letter-spacing="2" fill="url(#gold)">hub</text>
+  <circle cx="592" cy="94" r="6" fill="#F5C242"/>
 </svg>

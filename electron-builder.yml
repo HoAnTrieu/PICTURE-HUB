@@ -1,6 +1,6 @@
 appId: com.hunghub.app
-productName: Hùng HUB
-copyright: Copyright © 2026 Hùng HUB
+productName: Photohub
+copyright: Copyright © 2026 Photohub
 directories:
   output: release
   buildResources: build
@@ -40,7 +40,7 @@ nsis:
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: Hùng HUB
+  shortcutName: Photohub
   include: build/installer.nsh
   deleteAppDataOnUninstall: false
   runAfterFinish: true

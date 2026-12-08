@@ -1,4 +1,4 @@
-# Kiến trúc Hùng HUB
+# Kiến trúc Photohub
 
 ## 1. Thành phần
 
@@ -106,7 +106,7 @@ Migration bằng `PRAGMA user_version`; WAL + `synchronous=NORMAL`; index cho cu
 
 Chi tiết: [SECURITY.md](SECURITY.md).
 
-## 8.1 Trợ lý tên miền ↔ Hùng HUB
+## 8.1 Trợ lý tên miền ↔ Photohub
 
 ```mermaid
 sequenceDiagram

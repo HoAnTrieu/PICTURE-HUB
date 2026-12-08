@@ -36,7 +36,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 30px;
+  padding: 0 154px 0 30px;
   border-bottom: 1px solid var(--wz-line);
   background: color-mix(in srgb, var(--wz-bg) 82%, transparent);
   backdrop-filter: blur(16px);

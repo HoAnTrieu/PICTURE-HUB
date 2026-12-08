@@ -144,7 +144,7 @@ if ($CheckOnly) {
 }
 
 Write-Log 'Đang mở installer. Làm theo hướng dẫn trên màn hình...'
-$proc = Start-Process -FilePath $installer -PassThru -Wait
+$proc = Start-Process -FilePath $installer -ArgumentList '/currentuser' -PassThru -Wait
 if ($proc.ExitCode -ne 0) {
     Add-Blocker "Installer kết thúc với mã $($proc.ExitCode). Xem log cài đặt hoặc chạy lại bằng Run as administrator."
     exit 1

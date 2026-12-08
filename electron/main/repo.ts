@@ -89,7 +89,7 @@ function mapPhoto(r: Record<string, any>): Photo {
 
 const CUSTOMER_SELECT = `
   SELECT c.*,
-    (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id) AS submissionCount,
+    (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.photo_count > 0) AS submissionCount,
     (SELECT COUNT(*) FROM photos p WHERE p.customer_id = c.id AND p.status = 'active') AS photoCount
   FROM customers c
 `;
@@ -159,9 +159,9 @@ export class Repo {
     if (q.tier && q.tier !== 'all') {
       if (q.tier === 'vip') where.push(`c.tier = 'vip'`);
       else if (q.tier === 'returning')
-        where.push(`c.tier != 'vip' AND (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id) >= 2`);
+        where.push(`c.tier != 'vip' AND (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.photo_count > 0) >= 2`);
       else
-        where.push(`c.tier != 'vip' AND (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id) < 2`);
+        where.push(`c.tier != 'vip' AND (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.photo_count > 0) < 2`);
     }
     const sort =
       q.sort === 'name'
@@ -296,7 +296,7 @@ export class Repo {
   listSubmissions(
     q: SubmissionQuery & { customerId?: number },
   ): SubmissionPage & { items: SubmissionSummary[] } {
-    const where: string[] = [];
+    const where: string[] = ['s.photo_count > 0'];
     const params: unknown[] = [];
     if (q.customerId) {
       where.push('s.customer_id = ?');
@@ -338,7 +338,7 @@ export class Repo {
         SUM(CASE WHEN status = 'new' THEN 1 ELSE 0 END) AS new_count,
         SUM(CASE WHEN status = 'processing' THEN 1 ELSE 0 END) AS processing_count,
         SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END) AS done_count
-       FROM submissions`,
+       FROM submissions WHERE photo_count > 0`,
     );
     return {
       items: rows.map(mapSubmission),
@@ -630,6 +630,7 @@ export class Repo {
          FROM notifications n
          LEFT JOIN submissions s ON s.id = n.submission_id
          LEFT JOIN customers c ON c.id = s.customer_id
+         WHERE n.photo_count > 0
          ORDER BY n.created_at DESC LIMIT ?`,
         [limit],
       )
@@ -648,7 +649,7 @@ export class Repo {
   }
 
   unreadNotifications(): number {
-    return this.db.scalar<number>('SELECT COUNT(*) FROM notifications WHERE read_at IS NULL');
+    return this.db.scalar<number>('SELECT COUNT(*) FROM notifications WHERE read_at IS NULL AND photo_count > 0');
   }
 
   markNotificationRead(id: number) {
@@ -693,9 +694,9 @@ export class Repo {
 
   totals() {
     const photosTotal = this.db.scalar<number>("SELECT COUNT(*) FROM photos WHERE status != 'deleted'");
-    const submissionsTotal = this.db.scalar<number>('SELECT COUNT(*) FROM submissions');
+    const submissionsTotal = this.db.scalar<number>('SELECT COUNT(*) FROM submissions WHERE photo_count > 0');
     const customersTotal = this.db.scalar<number>('SELECT COUNT(*) FROM customers WHERE deleted_at IS NULL AND merged_into_id IS NULL');
-    const pending = this.db.scalar<number>("SELECT COUNT(*) FROM submissions WHERE status IN ('new','processing')");
+    const pending = this.db.scalar<number>("SELECT COUNT(*) FROM submissions WHERE photo_count > 0 AND status IN ('new','processing')");
     const duplicates = this.db.scalar<number>('SELECT COUNT(*) FROM photos WHERE duplicate_of_id IS NOT NULL AND status != \'deleted\'');
     const photoBytes = this.db.scalar<number>("SELECT COALESCE(SUM(size),0) FROM photos WHERE status IN ('active','missing')");
     return { photosTotal, submissionsTotal, customersTotal, pending, duplicates, photoBytes };
@@ -706,7 +707,7 @@ export class Repo {
       "SELECT COUNT(*) FROM photos WHERE status != 'deleted' AND date(created_at,'localtime') = date('now','localtime')",
     );
     const submissions = this.db.scalar<number>(
-      "SELECT COUNT(*) FROM submissions WHERE date(created_at,'localtime') = date('now','localtime')",
+      "SELECT COUNT(*) FROM submissions WHERE photo_count > 0 AND date(created_at,'localtime') = date('now','localtime')",
     );
     return { photos, submissions };
   }
@@ -742,7 +743,7 @@ export class Repo {
   returningCustomers(): number {
     return this.db.scalar<number>(
       `SELECT COUNT(*) FROM customers c WHERE c.deleted_at IS NULL AND c.merged_into_id IS NULL
-       AND (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id) >= 2`,
+       AND (SELECT COUNT(*) FROM submissions s WHERE s.customer_id = c.id AND s.photo_count > 0) >= 2`,
     );
   }
 
@@ -760,6 +761,17 @@ export class Repo {
       "SELECT COUNT(*) FROM photos WHERE customer_id = ? AND status != 'deleted'",
       [customerId],
     );
+  }
+
+  pruneEmptySubmissions(days = 1): void {
+    const cutoff = new Date(Date.now() - days * 86400000).toISOString();
+    this.db.transaction(() => {
+      this.db.run(
+        'DELETE FROM notifications WHERE submission_id IN (SELECT id FROM submissions WHERE photo_count = 0 AND created_at < ?)',
+        [cutoff],
+      );
+      this.db.run('DELETE FROM submissions WHERE photo_count = 0 AND created_at < ?', [cutoff]);
+    });
   }
 
   pruneHistory(): void {

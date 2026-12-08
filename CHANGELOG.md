@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.1-rc.4] - 2026-12-09
+
+### Added
+- Bảng QR có thêm tùy chỉnh: dòng eyebrow, tên studio + mô tả, 3 điểm nổi bật (tiêu đề/mô tả), ghi chú chân bảng, nhãn địa chỉ; logo/màu nhấn vẫn giữ.
+- Đổi nhận diện mặc định sang **Photohub**; icon chữ **PH** đen trên nền vàng; migration tên mặc định cũ “Hùng” sang Photohub một lần.
+
+### Fixed
+- Chuông thông báo: nút X/Đóng, click ngoài, Escape; portal phủ toàn cửa sổ.
+- Ring dung lượng cố định 84×84, không méo khi resize/đường dẫn dài.
+- Bỏ nút **In** khỏi QR studio (PNG/PDF vẫn còn).
+- Logo chữ không còn cắt chân chữ “g/y” do line-height.
+- Ẩn/xóa submission không có file (0 ảnh/0 B) khỏi danh sách, dashboard, thông báo; prune sau 1 ngày.
+
 ## [1.1.1-rc.3] - 2026-12-08
 
 ### Fixed

@@ -56,6 +56,16 @@ export function createDefaults(userData: string, pictures: string): AppSettings 
       security: 'WPA',
       title: '',
       subtitle: 'Gửi ảnh cho tiệm thật nhanh',
+      eyebrow: 'Không cần cài ứng dụng',
+      studioTitle: 'Photo studio',
+      studioSubtitle: 'Nhận ảnh trực tuyến',
+      perks: [
+        { title: 'Ảnh gốc, không nén', text: 'Giữ nguyên chất lượng từ máy của bạn' },
+        { title: 'iPhone & Android', text: 'Hỗ trợ HEIC, JPG, PNG, WebP…' },
+        { title: 'Riêng tư tuyệt đối', text: 'Ảnh chỉ lưu trên máy của tiệm' },
+      ],
+      footerNote: 'Ảnh iPhone (HEIC), JPG, PNG… đều được hỗ trợ.\nCần hỗ trợ, vui lòng gọi nhân viên của tiệm.',
+      accessLabel: 'ĐỊA CHỈ GỬI ẢNH',
       instructions: [
         'Kết nối Wi-Fi của tiệm',
         'Quét mã QR truy cập trang gửi ảnh',
@@ -207,6 +217,15 @@ export function sanitizeSettings(input: AppSettings, fallback: AppSettings): App
       security: ['WPA', 'WEP', 'nopass'].includes(input.qr?.security) ? input.qr.security : 'WPA',
       title: str(input.qr?.title, 80, ''),
       subtitle: str(input.qr?.subtitle, 140, d.qr.subtitle),
+      eyebrow: str(input.qr?.eyebrow, 80, d.qr.eyebrow),
+      studioTitle: str(input.qr?.studioTitle, 60, d.qr.studioTitle),
+      studioSubtitle: str(input.qr?.studioSubtitle, 80, d.qr.studioSubtitle),
+      perks: d.qr.perks.map((fallback, index) => ({
+        title: str(input.qr?.perks?.[index]?.title, 60, fallback.title),
+        text: str(input.qr?.perks?.[index]?.text, 120, fallback.text),
+      })),
+      footerNote: str(input.qr?.footerNote, 300, d.qr.footerNote),
+      accessLabel: str(input.qr?.accessLabel, 40, d.qr.accessLabel),
       instructions: instructions.length ? instructions : d.qr.instructions,
       accent: /^#[0-9a-f]{6}$/i.test(String(input.qr?.accent)) ? String(input.qr.accent) : d.qr.accent,
       logoDataUrl: safeLogo,
@@ -245,6 +264,16 @@ export class SettingsStore extends EventEmitter {
       }
     }
     this.settings = sanitizeSettings(deepMerge(this.defaults, stored), this.defaults);
+    const rebrandKey = 'app.brand.rebranded.photohub';
+    if (db.getSetting(rebrandKey) !== 'true') {
+      // One-time migration from the original default name. Custom names are
+      // left untouched; only the old default "Hùng" becomes Photohub.
+      const legacyDefault = stored.brand?.name === 'Hùng';
+      if (legacyDefault) {
+        this.settings = { ...this.settings, brand: { name: DEFAULT_BRAND_NAME } };
+      }
+      db.setSetting(rebrandKey, true);
+    }
     this.persist();
     try {
       fs.mkdirSync(this.settings.storage.root, { recursive: true });

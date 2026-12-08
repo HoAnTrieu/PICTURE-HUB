@@ -1,6 +1,6 @@
 export const APP_ID = 'com.hunghub.app';
 export const FIXED_BRAND_PART = 'HUB';
-export const DEFAULT_BRAND_NAME = 'Hùng';
+export const DEFAULT_BRAND_NAME = 'Photohub';
 export const DEFAULT_PORT = 8443;
 
 export interface BrandInfo {
@@ -14,6 +14,28 @@ export type ThemeMode = 'light' | 'dark' | 'system';
 export type SubmissionStatus = 'new' | 'processing' | 'done';
 export type PhotoStatus = 'active' | 'missing' | 'trashed' | 'deleted';
 export type CustomerTier = 'new' | 'returning' | 'vip';
+
+export interface QrPerk {
+  title: string;
+  text: string;
+}
+
+export interface QrSettings {
+  ssid: string;
+  password: string;
+  security: 'WPA' | 'WEP' | 'nopass';
+  title: string;
+  subtitle: string;
+  eyebrow: string;
+  studioTitle: string;
+  studioSubtitle: string;
+  perks: QrPerk[];
+  footerNote: string;
+  accessLabel: string;
+  instructions: string[];
+  accent: string;
+  logoDataUrl: string | null;
+}
 
 export interface AppSettings {
   brand: { name: string };
@@ -51,16 +73,7 @@ export interface AppSettings {
   startup: { openAtLogin: boolean; minimizeToTray: boolean; closeToTray: boolean };
   retention: { enabled: boolean; days: number; action: 'trash' };
   firstRun: { completed: boolean };
-  qr: {
-    ssid: string;
-    password: string;
-    security: 'WPA' | 'WEP' | 'nopass';
-    title: string;
-    subtitle: string;
-    instructions: string[];
-    accent: string;
-    logoDataUrl: string | null;
-  };
+  qr: QrSettings;
 }
 
 export type SettingsPatch = {

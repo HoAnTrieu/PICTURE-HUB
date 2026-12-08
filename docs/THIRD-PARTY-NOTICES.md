@@ -1,6 +1,6 @@
 # Third-party notices
 
-Hùng HUB dùng các thư viện mã nguồn mở sau. Danh sách này để tuân thủ thông báo cấp phép; không phải tư vấn pháp lý.
+Photohub dùng các thư viện mã nguồn mở sau. Danh sách này để tuân thủ thông báo cấp phép; không phải tư vấn pháp lý.
 
 | Thành phần | Giấy phép | Ghi chú |
 |---|---|---|

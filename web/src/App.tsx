@@ -90,10 +90,13 @@ async function request<T>(path: string, init?: RequestInit & { json?: unknown })
 function Wordmark({ name, size = 26 }: { name: string; size?: number }) {
   const len = Array.from(name).length;
   const scale = len > 9 ? Math.max(0.55, 1 - (len - 9) * 0.04) : 1;
+  const hasOwnHub = name.toLowerCase().endsWith('hub');
+  const base = hasOwnHub ? name.slice(0, -3) : name;
+  const suffix = hasOwnHub ? name.slice(-3) : 'HUB';
   return (
     <span className="cw-wordmark" style={{ fontSize: size * scale }}>
-      <span className="cw-wm-name">{name}</span>
-      <b>HUB</b>
+      <span className="cw-wm-name">{base}</span>
+      <b>{suffix}</b>
     </span>
   );
 }

@@ -457,7 +457,7 @@ img {
   display: flex;
   align-items: center;
   gap: 16px;
-  padding: 0 30px;
+  padding: 0 154px 0 30px;
   border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 76%, transparent);
   backdrop-filter: blur(14px);
@@ -540,7 +540,8 @@ img {
   font-family: var(--serif);
   font-weight: 700;
   letter-spacing: -0.045em;
-  line-height: 1;
+  line-height: 1.16;
+  padding-bottom: 0.08em;
   white-space: nowrap;
   color: var(--ink);
   max-width: 100%;

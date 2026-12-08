@@ -16,14 +16,17 @@ export function Wordmark({
   const length = Array.from(name).length;
   const scale = length > 10 ? Math.max(0.55, 1 - (length - 10) * 0.045) : 1;
   const fontSize = Math.max(12, size * scale);
+  const hasOwnHub = name.toLowerCase().endsWith('hub');
+  const base = hasOwnHub ? name.slice(0, -3) : name;
+  const suffix = hasOwnHub ? name.slice(-3) : 'HUB';
   return (
     <span
       className={`wordmark ${onDark ? 'on-dark' : ''} ${className}`}
       style={{ fontSize }}
-      title={title ?? `${name} HUB`}
+      title={title ?? (hasOwnHub ? name : `${name} HUB`)}
     >
-      <span className="wm-name">{name}</span>
-      <span className="hub">HUB</span>
+      <span className="wm-name">{base}</span>
+      {suffix && <span className="hub">{suffix}</span>}
     </span>
   );
 }

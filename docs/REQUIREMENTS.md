@@ -1,14 +1,14 @@
-# Hùng HUB – Product Vision & Requirements
+# Photohub – Product Vision & Requirements
 
 > Tài liệu này là **nguồn sự thật** về mục tiêu sản phẩm, nhu cầu nghiệp vụ và trải nghiệm mong muốn. Đây không phải bản đặc tả kiến trúc bắt buộc. Phiên bản này đã hợp nhất yêu cầu **Tùy chỉnh thương hiệu (Brand Customization)** vào các mục liên quan.
 
 ## 1. Tổng quan dự án
 
-Hùng HUB là một ứng dụng quản lý tiếp nhận hình ảnh, thư viện ảnh và khách hàng dành cho cửa hàng chụp ảnh, được triển khai trực tiếp trên máy tính Windows.
+Photohub là một ứng dụng quản lý tiếp nhận hình ảnh, thư viện ảnh và khách hàng dành cho cửa hàng chụp ảnh, được triển khai trực tiếp trên máy tính Windows.
 
 Hiện tại, cửa hàng sử dụng Zalo để nhận ảnh từ khách hàng. Phương thức này gây ra nhiều bất tiện như trôi tin nhắn, khó tìm kiếm, khó phân loại hình ảnh và mất thời gian quản lý.
 
-Hùng HUB được xây dựng để giải quyết những vấn đề này bằng một hệ thống tập trung, tự động hóa quy trình tiếp nhận và tổ chức hình ảnh thông qua mạng nội bộ.
+Photohub được xây dựng để giải quyết những vấn đề này bằng một hệ thống tập trung, tự động hóa quy trình tiếp nhận và tổ chức hình ảnh thông qua mạng nội bộ.
 
 Hệ thống gồm hai giao diện chính:
 
@@ -33,10 +33,10 @@ Không giới hạn cứng ngôn ngữ lập trình, framework, thư viện ho�
 
 ## 3. Nhận diện thương hiệu và yêu cầu thiết kế
 
-Tên sản phẩm mặc định: **Hùng HUB**
+Tên sản phẩm mặc định: **Photohub**
 
-- Chữ **Hùng** màu đen (mặc định).
-- Chữ **HUB** màu vàng.
+- Chữ **Photo** màu đen (mặc định).
+- Hậu tố **hub** màu vàng.
 - Màu nhận diện chủ đạo: đen, vàng và trắng.
 - Có thể sử dụng các màu bổ trợ phù hợp.
 - Giao diện chính sử dụng tiếng Việt.
@@ -65,10 +65,10 @@ Agent được chủ động sáng tạo về thiết kế, không bị giới h
 
 ### 3.1. Tùy chỉnh thương hiệu (Brand Customization)
 
-Tên mặc định của ứng dụng là **Hùng HUB**, trong đó:
+Tên mặc định của ứng dụng là **Photohub**, trong đó:
 
-- **Hùng:** thành phần tên thương hiệu **có thể thay đổi** trong Settings, mặc định màu đen.
-- **HUB:** thành phần nhận diện **cố định**, màu vàng, không cho chỉnh sửa.
+- **Photo:** thành phần tên thương hiệu **có thể thay đổi** trong Settings, mặc định màu đen.
+- **hub/HUB:** hậu tố nhận diện **cố định**, màu vàng, không cho chỉnh sửa.
 
 Yêu cầu:
 
@@ -92,7 +92,7 @@ Yêu cầu:
   - Hỗ trợ tiếng Việt có dấu.
   - Tên rất dài không làm vỡ bố cục.
   - Tên rỗng thì quay về giá trị mặc định.
-- Wordmark (logo chữ) phải đẹp, cân đối giữa phần đổi được và phần "HUB" màu vàng, đảm bảo độ tương phản và dễ đọc ở cả Light Mode và Dark Mode (ví dụ: phần tên màu đen tự chuyển sang trắng trên nền tối).
+- Wordmark (logo chữ) phải đẹp, cân đối giữa phần đổi được và hậu tố "HUB/hub" màu vàng, đảm bảo độ tương phản và dễ đọc ở cả Light Mode và Dark Mode (ví dụ: phần tên màu đen tự chuyển sang trắng trên nền tối).
 
 Agent được chủ động thiết kế cách triển khai phù hợp, đảm bảo tính thẩm mỹ và đồng nhất nhận diện.
 
@@ -287,7 +287,7 @@ Cần có cơ chế sao lưu, khôi phục và bảo vệ tính toàn vẹn dữ
 
 Nhân viên cửa hàng vẫn có thể sử dụng Windows Explorer để quản lý ảnh trực tiếp như thói quen hiện tại.
 
-Hùng HUB cần phát hiện và đồng bộ những thay đổi bên ngoài ứng dụng:
+Photohub cần phát hiện và đồng bộ những thay đổi bên ngoài ứng dụng:
 
 - Thêm ảnh.
 - Xóa ảnh.
@@ -314,7 +314,7 @@ Mục đích là để ứng dụng thích nghi với quy trình làm việc hi�
 
 Người quản trị tự thiết lập, bật hoặc tắt Wi-Fi bằng Windows hoặc thiết bị mạng hiện có.
 
-Hùng HUB chỉ cần:
+Photohub chỉ cần:
 
 - Phát hiện trạng thái kết nối mạng.
 - Phát hiện trạng thái Hotspot nếu hệ thống hỗ trợ.
@@ -452,7 +452,7 @@ Không đánh đổi sự ổn định và an toàn dữ liệu để lấy hi�
 
 ## 15. Tầm nhìn sản phẩm hoàn chỉnh
 
-Hùng HUB phải là một sản phẩm có thể bàn giao trực tiếp cho cửa hàng chụp ảnh và sử dụng hằng ngày.
+Photohub phải là một sản phẩm có thể bàn giao trực tiếp cho cửa hàng chụp ảnh và sử dụng hằng ngày.
 
 Người quản trị chỉ cần mở ứng dụng, kiểm tra trạng thái hoạt động và bắt đầu tiếp nhận ảnh.
 

@@ -1,9 +1,9 @@
 {
   "name": "hung-hub",
-  "productName": "H├╣ng HUB",
-  "version": "1.1.1-rc.3",
+  "productName": "Photohub",
+  "version": "1.1.1-rc.4",
   "private": true,
-  "description": "H├╣ng HUB - Quß║ún l├╜ tiß║┐p nhß║¡n ß║únh, th╞░ viß╗çn ß║únh v├á kh├ích h├áng cho cß╗¡a h├áng chß╗Ñp ß║únh.",
+  "description": "Photohub - Quản lý tiếp nhận ảnh, thư viện ảnh và khách hàng cho cửa hàng chụp ảnh.",
   "author": "HoAnTrieu",
   "license": "UNLICENSED",
   "repository": {
