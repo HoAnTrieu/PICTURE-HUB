@@ -32,19 +32,59 @@ function Fail([string]$Message) {
 }
 
 Write-Log '=== Hùng HUB · Thiết lập môi trường phát triển ==='
+Write-Log 'Internet ở bước này chỉ dùng để cài Git/Bun/dependency; ứng dụng chạy local-only.' 'WARN'
 $os = [Environment]::OSVersion.Version
 Write-Log ("Windows {0}.{1} build {2}" -f $os.Major, $os.Minor, $os.Build)
 if ($os.Major -lt 10) { Fail 'Cần Windows 10 trở lên.' }
 
 # Git
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Fail 'Thiếu Git. Cài Git for Windows thủ công từ https://git-scm.com/download/win rồi chạy lại script.'
+    Write-Log 'Chưa có Git, đang cài...' 'WARN'
+    $installed = $false
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        try {
+            & winget install --id Git.Git -e --source winget --accept-source-agreements --accept-package-agreements --silent
+            $installed = $LASTEXITCODE -eq 0
+        } catch {
+            Write-Log 'winget không cài được Git, thử installer chính thức.' 'WARN'
+        }
+        Refresh-Path
+    }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        try {
+            $gitInstaller = Join-Path $env:TEMP 'Git-64-bit.exe'
+            Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/git-for-windows/git/releases/latest/download/Git-64-bit.exe' -OutFile $gitInstaller
+            Start-Process -FilePath $gitInstaller -ArgumentList '/VERYSILENT', '/NORESTART', '/NOCANCEL', '/SP-' -Wait
+            Refresh-Path
+        } catch {
+            Write-Log 'Không tự cài được Git.' 'WARN'
+        }
+    }
+    if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
+        Fail 'Thiếu Git. Cài Git for Windows thủ công từ https://git-scm.com/download/win rồi chạy lại script.'
+    }
 }
 Write-Log ("Git: " + ((git --version) -join ' ')) 'OK'
 
 # Bun
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
-    Fail 'Thiếu Bun. Cài thủ công từ https://bun.sh rồi chạy lại script (script không tự tải công cụ từ Internet).'
+    Write-Log 'Chưa có Bun, đang cài...' 'WARN'
+    if (Get-Command winget -ErrorAction SilentlyContinue) {
+        try {
+            & winget install --id Oven-sh.Bun -e --source winget --accept-source-agreements --accept-package-agreements --silent
+        } catch {
+            Write-Log 'winget không cài được Bun, thử installer chính thức.' 'WARN'
+        }
+        Refresh-Path
+    }
+    if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
+        try {
+            Invoke-RestMethod https://bun.sh/install.ps1 | Invoke-Expression
+            Refresh-Path
+        } catch {
+            Fail 'Không cài được Bun. Tải tại https://bun.sh rồi chạy lại.'
+        }
+    }
 }
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) { Fail 'Thiếu Bun.' }
 Write-Log ("Bun: " + ((bun --version) -join ' ')) 'OK'

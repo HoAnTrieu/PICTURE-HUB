@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.1.1-beta.1] - 2026-12-08
+
+### Added
+- Gói **source test ZIP** chạy trên máy Windows mới: `SETUP-ENVIRONMENT.bat` cài Git/Bun/dependency, build và test; `START-HUNGHUB.bat` mở app.
+- `TESTER-GUIDE.md` cho người test: checklist upload/thông báo/file lỗi/DuckDNS, cảnh báo không gửi token/dữ liệu thật.
+
+### Notes
+- Bản prerelease để test, không phải bản phát hành cuối; không thay đổi chức năng so với 1.1.0.
+- Installer beta chưa ký số; chỉ dùng cho máy test.
+- Script setup dùng Internet một lần để cài toolchain/dependency; app chạy local-only.
+
 ## [1.1.0] - 2026-12-08
 
 ### Added

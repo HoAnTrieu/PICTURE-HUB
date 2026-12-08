@@ -1,7 +1,7 @@
 {
   "name": "hung-hub",
   "productName": "Hùng HUB",
-  "version": "1.1.0",
+  "version": "1.1.1-beta.1",
   "private": true,
   "description": "Hùng HUB - Quản lý tiếp nhận ảnh, thư viện ảnh và khách hàng cho cửa hàng chụp ảnh.",
   "author": "HoAnTrieu",
