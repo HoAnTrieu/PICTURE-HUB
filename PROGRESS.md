@@ -116,7 +116,7 @@ release/HungHUB-Setup-1.0.0.exe
 - Rà bug/leak: bỏ `stat` lặp khi sync; dọn file `.tmp` khi tạo thumbnail lỗi/timeout và prune file mồ côi sau 1 ngày; serialize bước đặt tên file cuối để hai ảnh trùng tên không ghi đè.
 - 51 test pass/0 fail; typecheck sạch. Test thực tế 4 ảnh lệch giây + 2 ảnh trùng tên: tất cả vào đúng `2026-12-09/Folder Test_0999888777/HH0001`, không có tiền tố giờ phút giây.
 - Đo 20 vòng điều hướng toàn bộ trang + mở/đóng chuông: heap renderer không tăng sau GC, heap main giảm; DOM nodes giảm. Không thấy dấu hiệu leak mới.
-- Installer `1.1.1`: SHA-256 `98ff5c6d01283acdc533f99e16db1dcf5296feb0b162f6c2cf45fb3e63d49b9f`; ZIP deploy: `417f618e0f6e2b49c4eb9ad9cc0a6ab03dcc48c71f523b69d047ffcd33cba6d8`.
+- Installer `1.1.1`: SHA-256 `4113045289e65585f4d922c6d5ea6b3ea0479605df39e0dbaabfd02bc7acc0f7`; ZIP deploy: `e3f76c1ca4f392cf981f5c916617b8be6c2ea9f86d2c05fc53b1929809fed2e2`.
 - Cài per-user bằng `/currentuser`: version 1.1.1, hash DB giữ nguyên; shortcut Photohub đúng, không còn shortcut Hùng HUB. Bản packaged đã chạy lại và kiểm tra upload/thư mục.
 - Chưa kiểm chứng trên máy trống/iPhone/router/Wi-Fi/HEIC thật; installer chưa ký số. Theo dõi trong `docs/RC-CHECKLIST.md`.
 - GitHub Release chính thức: `https://github.com/HoAnTrieu/PICTURE-HUB/releases/tag/v1.1.1`.
