@@ -4,9 +4,9 @@
 
 Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viên nhận thông báo tức thì, quản lý ảnh gốc, khách hàng và đồng bộ với Windows Explorer — không cloud, không phí hằng tháng.
 
-[![Version](https://img.shields.io/badge/version-1.0.0-E5AD1C?style=flat-square)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/version-1.1.0-E5AD1C?style=flat-square)](CHANGELOG.md)
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0B0B0C?style=flat-square)](#yêu-cầu-hệ-thống)
-[![Tests](https://img.shields.io/badge/tests-32%20passed-2F7D5C?style=flat-square)](tests)
+[![Tests](https://img.shields.io/badge/tests-45%20passed-2F7D5C?style=flat-square)](tests)
 [![Electron](https://img.shields.io/badge/Electron-45-47848F?style=flat-square)](https://www.electronjs.org/)
 [![License](https://img.shields.io/badge/license-All%20rights%20reserved-B23A2A?style=flat-square)](LICENSE)
 
@@ -21,7 +21,7 @@ Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viê
   </tr>
   <tr>
     <td><img src="docs/screenshots/qr-poster.webp" alt="Bảng QR"></td>
-    <td><img src="docs/screenshots/dashboard-dark.webp" alt="Giao diện tối"></td>
+    <td><img src="docs/screenshots/wizard-light.webp" alt="Trợ lý tên miền"></td>
   </tr>
 </table>
 
@@ -37,8 +37,15 @@ Khách quét QR, nhập số điện thoại, chọn ảnh và gửi. Nhân viê
 - **Đồng bộ Explorer**: thêm/xoá/đổi tên/di chuyển file; ảnh chưa rõ chủ; file mất chỉ đánh dấu “thiếu”, không xoá hồ sơ/lịch sử.
 - **Settings & thương hiệu**: live preview, “Khôi phục mặc định”, đổi tên không ảnh hưởng DB/ảnh/URL/chứng chỉ; một nguồn cấu hình duy nhất.
 - **QR & bảng in**: QR Wi-Fi + QR HTTPS, logo/tiêu đề/hướng dẫn, xuất PNG 2480×3508 và PDF A4.
-- **HTTPS**: Let's Encrypt DNS-01 (Cloudflare hoặc DNS thủ công), tự gia hạn, cảnh báo hạn; self-signed có cảnh báo rõ cho dev.
+- **HTTPS**: **Trợ lý tên miền DuckDNS** (tự cập nhật A, kiểm tra DNS, Let's Encrypt staging → thật), tự gia hạn, cảnh báo hạn; DNS thủ công cho người rành kỹ thuật; self-signed có cảnh báo rõ cho dev.
 - **Vận hành**: sao lưu/khôi phục streaming, System Tray, khởi động cùng Windows, first-run wizard, nhật ký/chẩn đoán, cảnh báo dung lượng thấp.
+
+## Local-only
+
+- Customer Web chỉ lắng nghe trên **một giao diện LAN/Wi-Fi nội bộ** (không bind `0.0.0.0`), chỉ nhận client trong dải mạng nội bộ; admin API chỉ loopback.
+- Không UPnP/NAT-PMP, không port forwarding, không tunnel/relay, không tra IP công cộng, không telemetry.
+- Kết nối ra ngoài chỉ tới **DuckDNS** (cập nhật tên/TXT) và **Let's Encrypt** (cấp/gia hạn chứng chỉ), cộng DNS công cộng để kiểm tra lan truyền.
+- Firewall chỉ mở profile **Private**; không mở Public.
 
 ## Cách hoạt động
 
@@ -69,7 +76,7 @@ flowchart LR
 3. Mở ứng dụng và làm theo **thiết lập lần đầu**: chọn thư mục ảnh → đặt tên thương hiệu → kiểm tra HTTPS/Wi-Fi.
 4. Cho phép ứng dụng trên **Private network** khi Windows Firewall hỏi.
 
-Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.0.0-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
+Bản triển khai nhanh cho cửa hàng: `dist/HungHUB-v1.1.0-deploy.zip` (installer + script kiểm tra + hướng dẫn). Chạy `scripts\check-and-install.bat` bên trong ZIP.
 
 ## Phát triển
 
@@ -80,7 +87,7 @@ bun install
 bunx install-electron      # nếu node_modules/electron/dist chưa có
 bun run build              # main + admin + customer web
 bun run start              # chạy app
-bun run check              # typecheck + 32 tests
+bun run check              # typecheck + 45 tests
 bun run dist               # installer NSIS trong release/
 ```
 
@@ -103,15 +110,15 @@ scripts              build, icon, setup/install/release
 docs                 requirements, architecture, deployment, user guide, screenshots
 ```
 
-## HTTPS thật cho iPhone
+## HTTPS miễn phí, không mở Internet
 
 Xem hướng dẫn đầy đủ: **[docs/HTTPS-SETUP.md](docs/HTTPS-SETUP.md)**.
 
-Tóm tắt: trỏ bản ghi **A** của tên miền về **IP LAN** máy tiệm → tạo Cloudflare API token quyền `Zone:Read` + `DNS:Edit` → **Cài đặt → HTTPS/TLS** → chọn Let's Encrypt, nhập tên miền/email/token → **Cấp chứng chỉ**. Không cần mở cổng 80. Chứng chỉ tự gia hạn khi còn ≤ 21 ngày.
+Cách khuyến nghị: mở **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền**. Trợ lý hướng dẫn tạo tài khoản DuckDNS miễn phí, nhập tên miền phụ + token, chọn IP LAN, kiểm tra DNS, rồi tự cấp chứng chỉ Let's Encrypt (thử staging trước). **Không cần mở cổng, không port-forward, không chỉnh router.** Bản ghi A trỏ về `192.168.x.x` nên ngoài mạng nội bộ không truy cập được; token DuckDNS được mã hóa bằng Windows DPAPI.
 
 - Self-signed chỉ dùng để thử; iPhone/Safari sẽ cảnh báo.
-- Router bật DNS rebinding protection có thể chặn tên miền trỏ về IP nội bộ — xem mục xử lý sự cố.
-- Nên đặt DHCP reservation để IP LAN không đổi.
+- Nếu DNS công cộng trả về IP LAN nhưng máy không phân giải được, router có thể bật DNS rebinding protection — xem mục xử lý sự cố.
+- Nên đặt DHCP reservation để IP LAN không đổi; nếu IP đổi, app tự cập nhật DuckDNS.
 
 ## Dữ liệu, sao lưu, khôi phục
 
@@ -134,7 +141,9 @@ Vào **Cài đặt → Thương hiệu**. Phần tên có thể đổi; chữ **
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| iPhone báo chứng chỉ không tin cậy | Kiểm tra tên miền, bản ghi A, token, giờ hệ thống; xem trạng thái trong Cài đặt → HTTPS. |
+| iPhone báo chứng chỉ không tin cậy | Kiểm tra tên miền, bản ghi A, token, giờ hệ thống; mở Trợ lý tên miền để kiểm tra DNS và cấp lại. |
+| Token DuckDNS bị từ chối | Token sai/thu hồi hoặc tên miền bị xóa; mở Trợ lý tên miền nhập lại token. |
+| Gửi file .ico/.pdf bị chặn | App chỉ nhận JPG, PNG, HEIC/HEIF, WebP, GIF, BMP, TIFF, AVIF; bỏ file lỗi và gửi ảnh khác. |
 | Điện thoại không mở được trang | Cùng Wi-Fi? Firewall Private? IP LAN đổi? Mở Cài đặt → Mạng để xem địa chỉ mới. |
 | Cổng 8443 bị chiếm | Đổi cổng trong Cài đặt → Mạng rồi in lại QR. |
 | Không thấy ảnh mới | Kiểm tra popup/thông báo, bấm Làm mới, kiểm tra thư mục ảnh và đồng bộ. |

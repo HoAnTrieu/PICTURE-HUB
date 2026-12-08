@@ -106,6 +106,29 @@ Migration bằng `PRAGMA user_version`; WAL + `synchronous=NORMAL`; index cho cu
 
 Chi tiết: [SECURITY.md](SECURITY.md).
 
+## 8.1 Trợ lý tên miền ↔ Hùng HUB
+
+```mermaid
+sequenceDiagram
+  participant W as Trợ lý (BrowserWindow riêng)
+  participant M as Electron main
+  participant D as DuckDNS
+  participant L as Let's Encrypt
+  W->>M: wizard:* (pairing token + sender check)
+  M->>D: set A record (IP LAN)
+  M->>D: set TXT (ACME value)
+  M->>D: poll TXT công cộng
+  M->>L: staging issue (không cài)
+  M->>L: production issue
+  M-->>W: progress (staging/production/installed)
+  M->>M: write cert + restart HTTPS + update QR/URL
+```
+
+- Cùng một exe, cửa sổ riêng qua `--domain-wizard`; shortcut Start Menu. Nếu app chưa chạy, nó khởi động main trước.
+- Token nằm trong `SecretStore` (DB + DPAPI); `AppSettings` chỉ có domain/provider/lanIp/trạng thái.
+- Lâu dài: watcher 20 giây phát hiện IP đổi → rebind server + cập nhật A; `autoRenew` 6 giờ/lần + backoff khi lỗi.
+- Cấu hình thủ công (domain/token/DNS thủ công) vẫn nằm trong Settings.
+
 ## 9. Hiệu năng & bộ nhớ
 
 - Thư viện virtualized; API phân trang; index DB. Test 50.000 ảnh: phân trang ~300ms, tìm kiếm ~150ms.
@@ -116,7 +139,7 @@ Chi tiết: [SECURITY.md](SECURITY.md).
 
 ## 10. Giới hạn đã biết
 
-- ACME cần domain + Cloudflare token thật; chưa thể test trong môi trường không có DNS.
+- ACME cần domain + token DuckDNS thật; chưa thể test production trong môi trường không có token. Luồng staging đã sẵn sàng nhưng chưa có token để chạy thật.
 - Bản cài chưa ký số.
 - iPhone thật cần kiểm tra cert/hiển thị; xem checklist trong DEPLOYMENT.
 - Không có app Android/iOS riêng.

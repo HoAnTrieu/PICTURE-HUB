@@ -108,11 +108,23 @@ release/HungHUB-Setup-1.0.0.exe
 - Bản packaged đã chạy lại sau build cuối: tiêu đề đúng, server HTTPS 200, first-run = true, storage override hoạt động.
 - Chưa tạo GitHub Release tự động: máy không có `gh` CLI/token. Tạo Release thủ công từ tag `v1.0.0`, đính kèm installer + ZIP.
 
-## FOLLOWUP v1.1.0 (đang làm, 2026-12-08)
+## FOLLOWUP v1.1.0 (2026-12-08)
 
-- Bước 1 local-only: đã bỏ Cloudflare (outbound duy nhất còn DuckDNS + Let's Encrypt), server chỉ bind IP LAN (không 0.0.0.0), watcher đổi IP sẽ rebind + cập nhật DuckDNS, `openExternal` chỉ cho duckdns.org/letsencrypt.org. Còn rà script/installer.
-- Bước 2 thông báo: thêm mark-read khi mở/đóng popup, badge cập nhật, popup xếp chồng tối đa 3, tạm dừng khi rê chuột, API xóa từng cái/đã đọc/tất cả, nút X trong lịch sử; test `notifications.test.ts`.
-- Bước 3 file: allowlist chung `electron/shared/imageTypes.ts`; client chặn ICO/SVG/PDF/0 byte/quá lớn theo tên, server kiểm magic + decode sharp, báo lỗi từng file, lưu log `upload.reject`; test `files.test.ts`.
-- Bước 4 DuckDNS: đang dựng app con + token DPAPI + ACME staging→production. Chưa chạy thật vì không có token.
+- Bước 1 local-only: đã bỏ Cloudflare (outbound còn DuckDNS/Let's Encrypt + DNS kiểm tra), server chỉ bind IP LAN (không 0.0.0.0), watcher đổi IP rebind + cập nhật DuckDNS, `openExternal` chỉ duckdns.org/letsencrypt.org, script không tự tải VC++/Bun/Git.
+- Bước 2 thông báo: nguyên nhân gốc là popup không gọi markRead và không có API xóa. Đã sửa mở/đóng popup → đã đọc + badge ngay; tối đa 3 popup xếp chồng, hover tạm dừng; thêm xóa từng cái/đã đọc/tất cả. Test `notifications.test.ts`; kiểm thủ công: unread 1→0, readAt lưu DB, X đóng giảm badge.
+- Bước 3 file: nguyên nhân gốc là client dùng `image/*` nên nhận ICO, server chỉ báo lỗi ở bước cuối. Đã có allowlist chung, chặn client theo đuôi/0 byte/quá lớn, server magic bytes + decode sharp, lỗi từng file + log. Test `files.test.ts`, upload ICO/giả JPG; UI lỗi mobile đã chụp.
+- Bước 4 DuckDNS: trợ lý cửa sổ riêng (`--domain-wizard`, shortcut Start Menu), 8 bước, chọn IP LAN, kiểm tra DNS, token DPAPI, pairing IPC; ACME staging→production, tự cập nhật A/gia hạn/backoff. Chưa thể test cấp mới thật vì không có token DuckDNS. Máy admin hiện có chứng chỉ **staging cũ**; app mới nhận diện `(STAGING)`, không còn coi là hợp lệ, đã thay bằng self-signed và tắt staging. Cần nhập token trong trợ lý để lấy chứng chỉ thật.
+- Bước 5: 45 test pass/0 fail; typecheck sạch; server chỉ listen IP LAN (kiểm bằng `Get-NetTCPConnection`); 17 screenshot mới; nâng cấp 1.0.0→1.1.0 giữ nguyên hash DB; installer cài silent, version 1.1.0, shortcut trợ lý có target/args.
+- Bước 6: docs/README/CHANGELOG/config mẫu đã cập nhật; ZIP 1.1.0 không chứa source/DB/token/khóa; secret scan working tree + history sạch. Sẵn sàng commit/push/tag.
+
+## Phát hành v1.1.0 (2026-12-08)
+
+- Installer: `release/HungHUB-Setup-1.1.0.exe` — SHA-256 `4eefcda4…7810ee5`; đã cài silent, version 1.1.0, DB hash trước/sau giống nhau.
+- Gói triển khai: `dist/HungHUB-v1.1.0-deploy.zip` — SHA-256 `65e3144f…09d98766`; đã giải nén, `check-and-install.ps1 -CheckOnly` chạy được, không có source/DB/token.
+- Start Menu có shortcut `Hùng HUB - Trợ lý tên miền` (target `HungHUB.exe`, args `--domain-wizard`).
+- 45 test pass/0 fail; typecheck sạch; server chỉ listen IP LAN (không 0.0.0.0).
+- Máy admin: chứng chỉ cũ là Let's Encrypt staging; bản mới nhận diện, không coi là hợp lệ và đã chuyển sang self-signed. Cần mở Trợ lý tên miền nhập token DuckDNS để cấp chứng chỉ thật. Tên miền hiện trỏ IP khác IP LAN; Dashboard đã cảnh báo.
+- Việc thủ công còn lại: nhập token DuckDNS trong trợ lý, cấp chứng chỉ thật, thử iPhone/Safari thật, kiểm tra DNS rebinding/firewall Private, tạo GitHub Release (không có `gh`).
+
 
 

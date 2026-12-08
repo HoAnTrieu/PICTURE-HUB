@@ -13,6 +13,7 @@
 ### Fixed
 - **Thông báo không tắt sau khi xem**: popup mở/đóng giờ đánh dấu đã đọc và cập nhật badge ngay; hỗ trợ tối đa 3 popup xếp chồng, tạm dừng auto-hide khi rê chuột, không đóng nhầm.
 - **File sai loại không báo lỗi**: một allowlist chung, client chặn ngay ICO/SVG/PDF/0 byte/quá lớn, server kiểm magic bytes + decode ảnh; file lỗi hiện tên + lý do + gợi ý, file hợp lệ cùng lượt vẫn gửi; log `upload.reject`.
+- **Chứng chỉ staging cũ bị nhận nhầm là hợp lệ**: nhận diện issuer `(STAGING)`/`Fake LE`, đánh dấu không an toàn và cảnh báo; luồng mới không cài staging.
 - Server chỉ bind IP LAN/Wi-Fi, không còn `0.0.0.0`; đổi IP sẽ rebind và cập nhật DuckDNS.
 - Bỏ Cloudflare API (outbound ngoài phạm vi local-only); `openExternal` giới hạn DuckDNS/Let's Encrypt.
 - Script không tự tải VC++/Bun/Git từ Internet; chỉ cảnh báo và yêu cầu cài thủ công.

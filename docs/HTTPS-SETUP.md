@@ -1,86 +1,75 @@
-# HTTPS hợp lệ cho Customer Web (Safari iPhone)
+# HTTPS miễn phí cho Customer Web (Safari iPhone)
 
-Mục tiêu: `https://anh.tiem.vn` mở trên iPhone **không cảnh báo**, không cần khách cài chứng chỉ, không mở dịch vụ ra Internet.
+Mục tiêu: `https://tiemcuaban.duckdns.org:8443` mở trên iPhone **không cảnh báo**, không cần khách cài chứng chỉ, **không mở cổng, không chỉnh router, không đưa app ra Internet**.
 
-## 1. Chuẩn bị
+Cách nhanh nhất: **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền**. Trợ lý là cửa sổ riêng, có shortcut **Hùng HUB - Trợ lý tên miền** trong Start Menu.
 
-- Tên miền do bạn quản lý, ví dụ `anh.tiem.vn`.
-- DNS tại **Cloudflare** (khuyến nghị) hoặc nhà cung cấp hỗ trợ thêm bản ghi TXT thủ công.
-- Máy tính tiệm có IP LAN cố định (DHCP reservation), ví dụ `192.168.1.5`.
-- Cổng HTTPS, mặc định **8443**.
+## 1. Vì sao cần tên miền?
 
-## 2. Bản ghi DNS
+Không thể có chứng chỉ được iPhone tin cậy cho địa chỉ IP nội bộ (`192.168.x.x`) mà không cài chứng chỉ/CA lên từng điện thoại. Let's Encrypt cấp chứng chỉ cho **tên miền thật**. DNS-01 xác minh qua bản ghi TXT, nên không cần mở cổng 80/443 hay port-forward.
 
-Tạo bản ghi:
+DuckDNS là dịch vụ tên miền động miễn phí. Bản ghi A sẽ trỏ về **IP LAN** của máy tiệm; từ ngoài Internet, địa chỉ riêng này không truy cập được.
 
-| Type | Name | Content | Proxy |
-|---|---|---|---|
-| A | `anh.tiem.vn` | `192.168.1.5` | DNS only (bật/tắt proxy đều được, DNS-01 không phụ thuộc) |
+## 2. Trợ lý tên miền (khuyến nghị)
 
-- DNS phải trả về **IP LAN** khi điện thoại trong Wi-Fi truy vấn.
-- Nếu router bật **DNS rebinding protection**, tên miền trỏ về IP riêng có thể bị chặn. Tắt tính năng này cho tên miền của tiệm, hoặc cấu hình DNS nội bộ (Pi-hole/router) trả bản ghi A về IP LAN.
-- Không cần mở port 80 hay 443 ra Internet.
+1. Mở **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền**.
+2. Bấm **Mở duckdns.org**. Đăng nhập bằng Google/GitHub hoặc tạo tài khoản tại trang DuckDNS. Trợ lý **không** tạo tài khoản, không vượt captcha.
+3. Trong DuckDNS, tạo tên miền phụ, ví dụ `tiemcuaban` → thành `tiemcuaban.duckdns.org`.
+4. Quay lại trợ lý, nhập tên miền phụ + **token DuckDNS**, bấm **Kiểm tra với DuckDNS**.
+5. Chọn **IP LAN** (ưu tiên Wi-Fi/Hotspot đang phục vụ khách), bấm **Lưu và cập nhật bản ghi A**.
+6. Trợ lý kiểm tra DNS bằng Windows + DNS công cộng. Nếu báo lệch/rebinding, xử lý theo mục 5.
+7. Bấm tiếp tục. Trợ lý ghi TXT qua DuckDNS, chờ lan truyền, **chạy Let's Encrypt staging trước**, sau đó xin chứng chỉ thật, cài và bật HTTPS.
+8. Màn hình thành công hiện URL, hạn chứng chỉ và QR để thử bằng iPhone.
 
-## 3. Cloudflare API token
+Token được lưu **mã hóa Windows DPAPI**, không ghi log, không trả qua Customer Web, không nằm trong `settings.json`/repo. Cửa sổ trợ lý dùng preload riêng + pairing token một lần; tiến trình khác không gọi được IPC của trợ lý.
 
-Vào Cloudflare → My Profile → API Tokens → Create Token → Custom token:
+## 3. Cấu hình thủ công (người rành kỹ thuật)
 
-- Permissions:
-  - `Zone → Zone → Read`
-  - `Zone → DNS → Edit`
-- Zone Resources: chỉ chọn zone của tên miền tiệm.
-- TTL: tuỳ bạn; token hết hạn thì cần cập nhật trong app.
+Vẫn dùng được trong **Cài đặt → HTTPS/TLS**:
 
-Dán token vào **Cài đặt → HTTPS/TLS → Cloudflare API Token**. Token lưu cục bộ trên máy, không gửi lên cloud khác.
+- Chế độ **Let's Encrypt**, nhập tên miền/email.
+- Nhà cung cấp DNS **DuckDNS** (cần token) hoặc **Thêm bản ghi thủ công**.
+- Với DNS thủ công, app hiện TXT name/value; thêm tại nhà cung cấp DNS rồi bấm **Tôi đã thêm — Xác minh** trong 15 phút.
+- Nút **Dùng môi trường thử (staging)** chỉ để kiểm tra; chứng chỉ staging **không** được cài vào máy chủ.
+- Tự gia hạn chỉ chạy khi có token DuckDNS. Với DNS thủ công, gia hạn bằng tay trước khi hết hạn.
 
-## 4. Cấp chứng chỉ trong app
+## 4. Bản ghi DNS
 
-1. Cài đặt → HTTPS/TLS.
-2. Chọn **Let's Encrypt**.
-3. Nhập tên miền `anh.tiem.vn`, email liên hệ.
-4. Chọn **Cloudflare (tự động)**, dán token.
-5. Lưu cấu hình → **Cấp / gia hạn tự động**.
-6. App tạo TXT `_acme-challenge.anh.tiem.vn` qua Cloudflare, xác minh DNS-01, nhận chứng chỉ, khởi động lại HTTPS server.
-7. Trạng thái phải hiện **Hợp lệ** kèm số ngày còn lại.
+| Type | Name | Content |
+|---|---|---|
+| A | `tiemcuaban.duckdns.org` | `192.168.1.5` (IP LAN máy tiệm) |
 
-Nếu lỗi, xem `error` trong app và log tại `%APPDATA%\HungHUB\logs`. Lỗi thường gặp:
+- Có thể cập nhật bằng API DuckDNS: `https://www.duckdns.org/update?domains=tiemcuaban&token=TOKEN&ip=192.168.1.5&verbose=true`.
+- Trợ lý tự làm bước này; không cần mở trang quản lý.
+- Nếu IP LAN đổi, app tự cập nhật A record và giữ nguyên tên miền/QR cũ.
 
-- Token thiếu quyền Zone/DNS.
-- Domain chưa nằm trong Cloudflare zone.
-- DNS vừa tạo chưa propagate (thử lại sau 1–2 phút).
-- Tên miền viết sai hoặc có `www`/wildcard chưa hỗ trợ.
+## 5. DNS rebinding protection
 
-## 5. DNS thủ công (không dùng Cloudflare)
+Một số router chặn tên miền công cộng phân giải về IP riêng. Triệu chứng: DNS công cộng đúng IP LAN nhưng máy/điện thoại không mở được.
 
-1. Chọn **Thêm bản ghi thủ công**.
-2. Bấm cấp chứng chỉ; app hiển thị tên TXT + giá trị.
-3. Thêm bản ghi vào DNS nhà cung cấp.
-4. Quay lại app → **Tôi đã thêm — Xác minh**.
-5. Giữ cửa sổ app mở đến khi hoàn tất. Cách này cần lặp lại khi gia hạn.
+Các lựa chọn trong phạm vi máy admin:
 
-## 6. Gia hạn & cảnh báo
+- Tắt **DNS rebinding protection** cho tên miền tiệm trên router (chỉ khi bạn quản lý router).
+- Thêm local DNS override trên router/Pi-hole để trả tên miền về IP LAN.
+- Nếu admin phát Wi-Fi bằng **Windows Hotspot**, có thể đổi DNS của chính máy admin sau khi đồng ý; trợ lý chỉ hướng dẫn, không tự sửa cấu hình hệ thống/router.
 
-- App tự kiểm tra định kỳ, gia hạn khi chứng chỉ còn **≤ 21 ngày** (cần auto-renew bật và token còn hiệu lực).
-- Dashboard/Settings hiển thị hạn; app cảnh báo khi gần hết hạn.
-- Nếu app tắt nhiều ngày, mở lại app sẽ kiểm tra và gia hạn.
+Không có cách nào trong app tự vượt qua DNS rebinding mà không thay đổi router — điều này cần xác nhận trên mạng thật của cửa hàng.
 
-## 7. Self-signed (chỉ để thử)
+## 6. Kiểm tra iPhone thật (thủ công)
 
-Khi chưa có domain/token, app dùng chứng chỉ tự ký để dev nội bộ. iPhone sẽ cảnh báo và **không đạt yêu cầu bàn giao**. UI luôn hiện cảnh báo đỏ trong trạng thái này.
-
-## 8. Kiểm tra iPhone thật
-
-- [ ] Safari mở `https://anh.tiem.vn:8443` không cảnh báo.
+- [ ] Safari mở `https://tiemcuaban.duckdns.org:8443` không cảnh báo.
 - [ ] Không cần cài profile/chứng chỉ.
-- [ ] QR Wi-Fi kết nối đúng.
-- [ ] QR truy cập mở đúng trang.
-- [ ] Gửi ảnh HEIC, preview, nhận mã lượt gửi.
-- [ ] Thử tắt Wi-Fi giữa chừng, bật lại, bấm Thử lại; không tạo ảnh trùng.
-- [ ] Kiểm tra ảnh gốc `.heic` trong thư mục lưu.
+- [ ] QR Wi-Fi kết nối đúng mạng.
+- [ ] Chọn ảnh HEIC, xem preview, gửi thành công.
+- [ ] Ảnh gốc `.heic` nằm trong thư mục lưu.
+- [ ] Tắt Wi-Fi giữa chừng → báo lỗi rõ; bật lại → Thử lại không tạo ảnh trùng.
+- [ ] Khách khác không xem được dữ liệu của khách trước.
 
-## 9. Bảo mật
+Chưa có iPhone thật/domain thật trong môi trường build; các bước trên là checklist bàn giao.
 
-- Không đưa token/DNS API key vào QR, README, ảnh chụp hay log.
-- Không mở cổng 8443 ra Internet.
-- Chỉ cho phép dải mạng nội bộ trong Cài đặt → Mạng.
-- Chứng chỉ và token nằm trong `%APPDATA%\HungHUB`, cần quyền tài khoản Windows của tiệm.
+## 7. Gia hạn & sự cố
+
+- Chứng chỉ 90 ngày; app tự gia hạn khi còn ≤ 21 ngày và có token DuckDNS.
+- Token bị thu hồi/tên miền bị xóa → Dashboard/HTTPS báo lỗi; mở trợ lý nhập lại token/tên miền.
+- Mất Internet khi gia hạn → app thử lại với backoff; mở app khi có mạng để tiếp tục.
+- Không gửi token cho ai; không dán token vào chat/issue.

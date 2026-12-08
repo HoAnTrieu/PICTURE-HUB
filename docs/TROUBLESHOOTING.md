@@ -1,5 +1,20 @@
 # Xử lý sự cố
 
+## Thông báo
+
+**Đã xem nhưng badge vẫn còn**
+- Bấm vào popup/“Xem ngay” hoặc nút X; app đánh dấu đã đọc và cập nhật badge ngay.
+- Nếu badge vẫn sai, mở chuông → “Đã đọc tất cả”, hoặc khởi động lại app (trạng thái đọc lưu trong SQLite).
+
+**Muốn xóa lịch sử**
+- Chuông hoặc trang Thông báo có “Xóa đã đọc”, “Xóa tất cả”; chỉ xóa thông báo, không xóa lượt gửi/ảnh.
+
+## File bị từ chối
+
+- Chỉ nhận JPG, PNG, HEIC/HEIF, WebP, GIF, BMP, TIFF, AVIF. ICO, SVG, PDF, video, tài liệu, file 0 byte bị chặn.
+- File giả đuôi (EXE đổi thành .jpg) bị server kiểm tra magic bytes/decode và từ chối.
+- Bỏ file lỗi khỏi danh sách rồi gửi lại; ảnh hợp lệ đã gửi được giữ nguyên.
+
 ## Kết nối & mạng
 
 **Điện thoại không mở được trang**
@@ -19,14 +34,18 @@ App kiểm tra mỗi 20 giây và hiện toast khi mất/đổi IP. Kết nối 
 ## HTTPS / chứng chỉ
 
 **iPhone cảnh báo chứng chỉ**
+- Kiểm tra chứng chỉ có phải **Let's Encrypt staging** không (issuer có chữ STAGING). Staging không được iPhone tin cậy; tắt “Dùng môi trường thử” và cấp chứng chỉ thật.
 - Chưa cấu hình Let's Encrypt hoặc cấp thất bại.
-- Domain phải trỏ A record về đúng IP LAN; token Cloudflare đủ quyền; DNS đã propagate.
+- Domain phải trỏ A record về đúng IP LAN; token DuckDNS còn hiệu lực; DNS đã propagate.
 - Router DNS rebinding protection có thể chặn domain → IP riêng.
 - Kiểm tra giờ hệ thống Windows/iPhone đúng.
 - Self-signed **không** dùng được cho khách thật.
 
 **Gia hạn thất bại**
-Token hết hạn/quyền; DNS provider lỗi; app phải đang mở. Xem log `%APPDATA%\HungHUB\logs`.
+Token hết hạn/quyền; DNS provider lỗi; app phải đang mở. Xem log `%APPDATA%\HungHUB\logs` và mở Trợ lý tên miền để cập nhật token.
+
+**DNS rebinding**
+DNS công cộng trả đúng IP LAN nhưng máy không mở được: tắt DNS rebinding protection cho tên miền trên router, hoặc thêm local DNS override. Không tự sửa router nếu không rõ; ghi lại tên miền/IP để nhờ hỗ trợ.
 
 ## Upload
 

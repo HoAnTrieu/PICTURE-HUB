@@ -27,13 +27,21 @@
 
 Số điện thoại chỉ để nhận diện hồ sơ, **không** phải mật khẩu. Người biết SĐT có thể thấy tên chào và gửi ảnh vào hồ sơ đó. Không dùng Customer Web để xem dữ liệu riêng tư hay lịch sử ảnh.
 
+## Token DuckDNS & trợ lý tên miền
+
+- Token chỉ nhập trong app chính hoặc app con; lưu mã hóa bằng **Windows DPAPI (safeStorage)**, không nằm trong `AppSettings`, không trả qua IPC công khai/Customer Web, không ghi log.
+- App con dùng preload tối thiểu, pairing token một lần trong `additionalArguments`; main chỉ chấp nhận IPC từ đúng `webContents` + token. Cửa sổ khác/tiến trình khác không giả mạo được.
+- Các thao tác ghi DNS/ACME chỉ gọi `www.duckdns.org` và Let's Encrypt (kèm DNS công cộng để kiểm tra), không có Cloudflare/telemetry/dịch vụ khác.
+- `openExternal` chỉ mở duckdns.org/letsencrypt.org.
+- Khi nghi lộ token: thu hồi/tạo token mới trên DuckDNS, mở trợ lý nhập lại; không dán token vào chat/issue.
+
 ## Khuyến nghị triển khai
 
 - Dùng domain HTTPS hợp lệ cho khách; self-signed chỉ dev.
 - Không mở cổng 8443 ra Internet; chỉ Private network.
 - Đặt mật khẩu Windows, bật BitLocker cho ổ chứa ảnh nếu có dữ liệu nhạy cảm.
 - Sao lưu định kỳ; bảo vệ file backup (có thể chứa thông tin khách).
-- Không chia sẻ token Cloudflare; thu hồi/tạo token mới nếu nghi lộ.
+- Không chia sẻ token DuckDNS; thu hồi/tạo token mới nếu nghi lộ.
 - Kiểm tra log khi có truy cập bất thường.
 
 ## Báo lỗ hổng

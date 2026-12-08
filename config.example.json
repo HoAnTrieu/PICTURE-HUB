@@ -1,5 +1,5 @@
 {
-  "_comment": "Mẫu tham khảo. Hùng HUB cấu hình qua giao diện Settings; file này không tự động được nạp và không chứa bí mật.",
+  "_comment": "Mẫu tham khảo. Hùng HUB cấu hình qua giao diện Settings/Trợ lý tên miền; file này không tự động được nạp. KHÔNG đặt token/chứng chỉ thật vào đây.",
   "storage": {
     "root": "D:\\AnhCuaTiem"
   },
@@ -10,12 +10,12 @@
   },
   "https": {
     "mode": "acme",
-    "domain": "anh.tiemcuaban.vn",
+    "domain": "tiemcuaban.duckdns.org",
     "email": "lienhe@tiemcuaban.vn",
-    "provider": "cloudflare",
-    "cloudflareToken": "DAN_TOKEN_VAO_GIAO_DIEN_SETTINGS_KHONG_LUU_O_DAY",
+    "provider": "duckdns",
     "staging": false,
-    "autoRenew": true
+    "autoRenew": true,
+    "lanIp": "192.168.1.5"
   },
   "upload": {
     "maxFileMb": 200,

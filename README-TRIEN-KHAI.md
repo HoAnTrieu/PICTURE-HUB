@@ -11,7 +11,8 @@
 - Dashboard phải báo **Đang nhận ảnh** và Customer Web **Đang chạy**.
 - Vào **QR & bảng in**: nhập Wi-Fi, in bảng QR (PNG/PDF).
 - Thử gửi 1 ảnh từ điện thoại cùng Wi-Fi. Ảnh sẽ nằm trong thư mục ngày/khách/lượt.
-- Cài đặt → HTTPS/TLS nếu muốn dùng Let's Encrypt cho iPhone (xem `docs\HTTPS-SETUP.md`).
+- Cài đặt → HTTPS/TLS nếu muốn dùng Let's Encrypt cho iPhone (xem `docs\HTTPS-SETUP.md`), hoặc mở **Trợ lý tên miền** từ Settings/Start Menu.
+- Start Menu có thêm shortcut **Hùng HUB - Trợ lý tên miền** để chạy riêng.
 - Cài đặt → Sao lưu & khôi phục: chọn thư mục backup, bấm Sao lưu ngay.
 
 ## Lưu ý

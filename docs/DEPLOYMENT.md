@@ -2,13 +2,13 @@
 
 ## 1. Gói cần có
 
-- `HungHUB-Setup-1.0.0.exe`
+- `HungHUB-Setup-1.1.0.exe`
 - `scripts\check-and-install.bat` (trong ZIP triển khai)
 - `README-TRIEN-KHAI.md`
 - `docs\HTTPS-SETUP.md`
 - `config.example.json` (chỉ tham khảo, không chứa bí mật)
 
-ZIP triển khai: `dist/HungHUB-v1.0.0-deploy.zip`.
+ZIP triển khai: `dist/HungHUB-v1.1.0-deploy.zip`.
 
 ## 2. Máy cửa hàng
 
@@ -51,18 +51,19 @@ New-NetFirewallRule -DisplayName "Hùng HUB Customer Web" `
 - Không port-forward ra Internet. Nếu router có DNS rebinding protection, tắt cho tên miền của tiệm hoặc thêm DNS nội bộ.
 - Nên đặt **DHCP reservation** cho máy tính để IP LAN ổn định.
 
-## 4. HTTPS thật (Let's Encrypt + Cloudflare)
+## 4. HTTPS thật (Let's Encrypt + DuckDNS)
 
-Xem chi tiết [HTTPS-SETUP.md](HTTPS-SETUP.md). Tóm tắt:
+Xem chi tiết [HTTPS-SETUP.md](HTTPS-SETUP.md). Cách nhanh: **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền**.
 
-1. Tạo bản ghi **A**: `anh.tiem.vn` → IP LAN (ví dụ `192.168.1.5`).
-2. Cloudflare API token quyền `Zone:Read` + `DNS:Edit`.
-3. App → Cài đặt → HTTPS/TLS: Let's Encrypt, domain, email, Cloudflare token, lưu.
-4. Bấm **Cấp / gia hạn tự động**; chờ 30–90 giây.
-5. Kiểm tra trạng thái **Hợp lệ**, còn hạn; mở bằng iPhone.
-6. Bật **Tự gia hạn** (mặc định). App kiểm tra định kỳ và cảnh báo khi còn ≤ 21 ngày.
+1. Tạo tài khoản/tên miền phụ miễn phí tại DuckDNS (`tiemcuaban.duckdns.org`), lấy token.
+2. Mở trợ lý, nhập tên miền phụ + token, chọn IP LAN, kiểm tra DNS.
+3. Trợ lý cập nhật bản ghi A → ghi TXT → Let's Encrypt staging → production → bật HTTPS.
+4. Kiểm tra trạng thái **Hợp lệ**, mở bằng iPhone.
+5. Bật **Tự gia hạn**; app tự cập nhật A khi IP đổi và gia hạn khi còn ≤ 21 ngày.
 
-Không có Cloudflare: chọn **DNS thủ công**, thêm TXT theo hướng dẫn trong app rồi bấm Xác minh. Cần lặp lại khi gia hạn.
+Token lưu mã hóa DPAPI, không nằm trong log/settings công khai. Không cần mở cổng hay chỉnh router.
+
+Nếu không dùng trợ lý: chọn **Thêm bản ghi thủ công**, thêm TXT theo hướng dẫn trong app rồi bấm Xác minh; cần lặp lại khi gia hạn.
 
 ### Checklist iPhone thật
 
@@ -109,4 +110,4 @@ Chi tiết: [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## 9. Môi trường sạch chưa kiểm chứng
 
-Bản 1.0.0 đã được cài/nâng cấp/gỡ trên máy Windows hiện tại và chạy bản packaged. Chưa có VM Windows sạch hoặc iPhone thật trong môi trường build; checklist trên là các bước cần xác nhận tại cửa hàng.
+Bản 1.1.0 đã được cài/nâng cấp/gỡ trên máy Windows hiện tại và chạy bản packaged. Chưa có VM Windows sạch hoặc iPhone thật trong môi trường build; checklist trên là các bước cần xác nhận tại cửa hàng.

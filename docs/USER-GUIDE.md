@@ -16,15 +16,17 @@ Khách quét QR Wi-Fi → quét QR trang gửi ảnh → nhập SĐT → (khách
 - Khách cũ được chào tên, không phải nhập lại hồ sơ.
 - Ảnh được giữ nguyên chất lượng, kể cả HEIC iPhone.
 - Khách có thể bỏ ảnh chọn nhầm trước khi gửi.
+- File không phải ảnh (ICO, SVG, PDF, tài liệu, video, file 0 byte, quá lớn) bị chặn ngay; app hiện tên file + lý do. File hợp lệ trong cùng lượt vẫn gửi bình thường.
 - Mất mạng: khách bấm **Thử lại**; ảnh đã gửi không bị gửi trùng.
 
 ## 3. Thông báo ảnh mới
 
-Khi khách gửi xong, góc phải desktop hiện thẻ ảnh mới:
+Khi khách gửi xong, góc phải desktop hiện thẻ ảnh mới (tối đa 3 thẻ xếp chồng):
 
 - Thumbnail, tên, SĐT, số ảnh, giờ, mã lượt gửi.
-- Bấm **Xem ngay** để mở lượt gửi.
-- Chuông thông báo lưu lịch sử; có thể đánh dấu đã đọc.
+- Bấm **Xem ngay** để mở lượt gửi; thông báo tự đánh dấu đã đọc và badge giảm ngay.
+- Nút **X** đóng thẻ và đánh dấu đã đọc. Rê chuột vào thẻ để tạm dừng tự ẩn.
+- Chuông thông báo có **Đã đọc tất cả**, **Xóa đã đọc**, **Xóa tất cả**; xóa thông báo không xóa lượt gửi hay ảnh.
 - Âm thanh đổi trong Cài đặt → Thông báo & âm thanh.
 
 ## 4. Xử lý lượt gửi
@@ -80,3 +82,11 @@ Vào **Lượt gửi ảnh**:
 - Điện thoại không mở trang: kiểm tra firewall Private, IP LAN, cùng Wi-Fi.
 - Ứng dụng báo HTTPS lỗi: xem Cài đặt → HTTPS, kiểm tra domain/token.
 - Không tự xoá database/thư mục ảnh để “sửa lỗi”; gọi hỗ trợ và gửi file log.
+
+## 11. Trợ lý tên miền (HTTPS miễn phí)
+
+1. **Cài đặt → HTTPS/TLS → Mở Trợ lý tên miền** (hoặc Start Menu → *Hùng HUB - Trợ lý tên miền*).
+2. Làm theo 8 bước: mở DuckDNS → đăng nhập → tạo tên miền phụ → nhập token → chọn IP LAN → kiểm tra DNS → cấp chứng chỉ → nhận QR.
+3. Token DuckDNS lưu mã hóa trên máy; không gửi cho ai. Không cần mở cổng/router.
+4. App tự cập nhật bản ghi A khi IP đổi và tự gia hạn khi còn ≤ 21 ngày.
+5. Nếu DNS báo lỗi rebinding: xem `docs/TROUBLESHOOTING.md` hoặc nhờ người quản lý router.
