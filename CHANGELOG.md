@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.1.1-rc.2] - 2026-12-08
+
+### Fixed
+- Loại source map khỏi `dist-electron` và mọi `*.map` khỏi app.asar/installer; tránh đóng gói source/debug metadata thừa.
+- Giữ nguyên các fix RC1 (static server, WebP EBUSY, lỗi từng file, local-only).
+
+### Notes
+- Pre-release RC2 thay thế RC1; không phải bản chính thức. Chưa kiểm chứng trên Windows Sandbox/VM sạch/iPhones thật; xem `docs/RC-CHECKLIST.md`.
+
 ## [1.1.1-rc.1] - 2026-12-08
 
 ### Fixed

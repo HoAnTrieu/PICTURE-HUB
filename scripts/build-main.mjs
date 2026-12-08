@@ -6,7 +6,7 @@ const common = {
   platform: 'node',
   target: 'node24',
   format: 'cjs',
-  sourcemap: true,
+  sourcemap: false,
   packages: 'external',
   external: ['electron'],
   logLevel: 'warning',
