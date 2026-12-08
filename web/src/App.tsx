@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import type { PublicConfig, UploadState } from '../../electron/shared/types';
 import { formatPhone, normalizePhone } from '../../electron/shared/phone';
+import { ACCEPT_ATTRIBUTE, ACCEPTED_LABEL, fileExtension, isAcceptedImageName, isAcceptedMime } from '../../electron/shared/imageTypes';
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -32,7 +33,7 @@ function formatBytes(bytes: number): string {
 }
 
 type Stage = 'loading' | 'phone' | 'profile' | 'welcome' | 'pick' | 'uploading' | 'success' | 'paused';
-type ItemStatus = 'ready' | 'uploading' | 'done' | 'error';
+type ItemStatus = 'ready' | 'uploading' | 'done' | 'error' | 'rejected';
 
 interface Item {
   fileId: string;
@@ -41,6 +42,11 @@ interface Item {
   status: ItemStatus;
   uploaded: number;
   error?: string;
+}
+
+interface RejectedFile {
+  name: string;
+  reason: string;
 }
 
 interface Session {
@@ -106,6 +112,7 @@ export function App() {
   const [profile, setProfile] = useState({ name: '', email: '' });
   const [session, setSession] = useState<Session | null>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [rejected, setRejected] = useState<RejectedFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -271,33 +278,44 @@ export function App() {
     setError(null);
     const incoming = Array.from(list);
     const accepted: Item[] = [];
+    const refused: RejectedFile[] = [];
     const existing = new Set(items.map((i) => `${i.file.name}:${i.file.size}:${i.file.lastModified}`));
-    let skippedSize = 0;
-    let skippedType = 0;
+    let remaining = Math.max(0, config.maxFiles - items.length);
     for (const file of incoming) {
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-      const isImage =
-        file.type.startsWith('image/') || ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tif', 'tiff', 'heic', 'heif', 'avif'].includes(ext);
-      if (!isImage) {
-        skippedType++;
+      const ext = fileExtension(file.name);
+      const byName = isAcceptedImageName(file.name);
+      const byMime = !ext && isAcceptedMime(file.type);
+      if (!byName && !byMime) {
+        const label = ext ? `File .${ext}` : 'File này';
+        refused.push({ name: file.name, reason: `${label} không được hỗ trợ. Chỉ nhận ${ACCEPTED_LABEL}.` });
+        continue;
+      }
+      if (file.size <= 0) {
+        refused.push({ name: file.name, reason: 'File rỗng (0 byte). Hãy chọn ảnh khác.' });
         continue;
       }
       if (file.size > maxBytes) {
-        skippedSize++;
+        refused.push({ name: file.name, reason: `Vượt quá ${config.maxFileMb} MB. Hãy chọn ảnh nhỏ hơn.` });
         continue;
       }
       const key = `${file.name}:${file.size}:${file.lastModified}`;
-      if (existing.has(key)) continue;
+      if (existing.has(key)) {
+        refused.push({ name: file.name, reason: 'Ảnh này đã có trong danh sách.' });
+        continue;
+      }
+      if (remaining <= 0) {
+        refused.push({ name: file.name, reason: `Chỉ gửi tối đa ${config.maxFiles} ảnh mỗi lượt.` });
+        continue;
+      }
+      remaining--;
       existing.add(key);
       accepted.push({ fileId: crypto.randomUUID(), file, preview: null, status: 'ready', uploaded: 0 });
     }
-    if (items.length + accepted.length > config.maxFiles) {
-      setError(`Mỗi lượt gửi tối đa ${config.maxFiles} ảnh. Bạn đã chọn ${items.length + accepted.length} ảnh.`);
+    setRejected((prev) => [...prev, ...refused].slice(0, 30));
+    if (!accepted.length) {
+      if (refused.length) setError(`${refused.length} file không được nhận. Xem lý do bên dưới.`);
       return;
     }
-    if (skippedSize) setError(`${skippedSize} ảnh vượt quá ${config.maxFileMb} MB nên đã bỏ qua.`);
-    else if (skippedType) setError(`${skippedType} file không phải ảnh nên đã bỏ qua.`);
-    if (!accepted.length) return;
     for (const item of accepted) liveIdsRef.current.add(item.fileId);
     setItems((prev) => [...prev, ...accepted]);
 
@@ -324,6 +342,18 @@ export function App() {
     }
     liveIdsRef.current.delete(id);
     setItems((prev) => prev.filter((i) => i.fileId !== id));
+  };
+
+  const removeRejected = (index: number) => {
+    setRejected((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const removeFailedItems = () => {
+    for (const item of itemsRef.current.filter((x) => x.status === 'rejected' || x.status === 'error')) {
+      removeItem(item.fileId);
+    }
+    setUploadError(null);
+    setError(null);
   };
 
   const startUpload = async (resume = false) => {
@@ -364,9 +394,11 @@ export function App() {
         }),
       );
 
-      const queue = items.filter((i) => i.status !== 'done' && !complete.has(i.fileId));
+      const queue = items.filter((i) => i.status !== 'done' && i.status !== 'rejected' && !complete.has(i.fileId));
       let cursor = 0;
       const errors: string[] = [];
+      let refusedCount = 0;
+      let successCount = 0;
       const chunkSize = Math.max(1, config.chunkMb) * 1024 * 1024;
       const worker = async () => {
         while (true) {
@@ -387,15 +419,21 @@ export function App() {
               setItems((prev) => prev.map((x) => (x.fileId === item.fileId ? { ...x, uploaded: offset } : x)));
             }
             await request(`/api/uploads/${id}/files/${item.fileId}/complete`, { method: 'POST' });
+            successCount++;
             setItems((prev) =>
               prev.map((x) => (x.fileId === item.fileId ? { ...x, status: 'done', uploaded: item.file.size } : x)),
             );
           } catch (err) {
             const e = err as ApiError;
+            const rejectedType = e.status === 415 || e.status === 413 || e.code === 'unsupported_type';
+            if (rejectedType) refusedCount++;
             errors.push(`${item.file.name}: ${e.message}`);
             setItems((prev) =>
-              prev.map((x) => (x.fileId === item.fileId ? { ...x, status: 'error', error: e.message } : x)),
+              prev.map((x) => (x.fileId === item.fileId ? { ...x, status: rejectedType ? 'rejected' : 'error', error: e.message } : x)),
             );
+            if (rejectedType) {
+              setRejected((prev) => [...prev.filter((r) => r.name !== item.file.name), { name: item.file.name, reason: e.message }]);
+            }
             if (e.status === 503) {
               setUploadError('Tiệm đang tạm dừng nhận ảnh. Vui lòng thử lại sau ít phút.');
               return;
@@ -405,9 +443,16 @@ export function App() {
       };
       await Promise.all([worker(), worker()]);
 
-      if (errors.length) {
-        setUploadError(`${errors.length} ảnh chưa gửi xong. Bấm “Thử lại” để tiếp tục — ảnh đã gửi sẽ không bị gửi trùng.`);
+      if (errors.length && !(refusedCount === errors.length && successCount > 0)) {
+        setUploadError(
+          refusedCount
+            ? `${refusedCount} file bị từ chối. Bỏ file lỗi rồi bấm “Thử lại” — ảnh hợp lệ đã gửi sẽ được giữ nguyên.`
+            : `${errors.length} ảnh chưa gửi xong. Bấm “Thử lại” để tiếp tục — ảnh đã gửi sẽ không bị gửi trùng.`,
+        );
         return;
+      }
+      if (refusedCount) {
+        setUploadError(`${refusedCount} file bị từ chối. ${successCount} ảnh hợp lệ đã được gửi.`);
       }
       const result = await request<{ receiptCode: string; photoCount: number }>(`/api/uploads/${id}/complete`, { method: 'POST' });
       setReceipt({ code: result.receiptCode, count: result.photoCount });
@@ -436,6 +481,7 @@ export function App() {
 
   const resetForMore = () => {
     clearItems();
+    setRejected([]);
     setReceipt(null);
     setUploadError(null);
     setUploadId(null);
@@ -446,6 +492,7 @@ export function App() {
 
   const finish = () => {
     clearItems();
+    setRejected([]);
     setReceipt(null);
     setSession(null);
     setPhoneInput('');
@@ -745,6 +792,25 @@ export function App() {
                   <AlertTriangle /> {error}
                 </div>
               )}
+              {rejected.length > 0 && (
+                <div className="cw-reject">
+                  <div className="cw-reject-head">
+                    <b>{rejected.length} file không được nhận</b>
+                    <button className="cw-btn text" onClick={() => setRejected([])}>Bỏ danh sách lỗi</button>
+                  </div>
+                  {rejected.slice(0, 6).map((item, index) => (
+                    <div className="cw-reject-row" key={`${item.name}-${index}`}>
+                      <span className="cw-reject-name">{item.name}</span>
+                      <span>{item.reason}</span>
+                      <button className="cw-remove small" onClick={() => removeRejected(index)} aria-label="Bỏ lỗi">
+                        <X />
+                      </button>
+                    </div>
+                  ))}
+                  {rejected.length > 6 && <small>… và {rejected.length - 6} file khác</small>}
+                  <small>Chỉ nhận {ACCEPTED_LABEL}. Ảnh hợp lệ trong cùng lượt vẫn được giữ.</small>
+                </div>
+              )}
             </div>
 
             <div className="cw-note">
@@ -837,6 +903,11 @@ export function App() {
                   <button className="cw-btn ghost" onClick={() => setStage('pick')}>
                     Quay lại chọn ảnh
                   </button>
+                  {items.some((i) => i.status === 'rejected' || i.status === 'error') && (
+                    <button className="cw-btn text" onClick={removeFailedItems}>
+                      Bỏ {items.filter((i) => i.status === 'rejected' || i.status === 'error').length} file lỗi
+                    </button>
+                  )}
                 </div>
                 <div className="cw-hint" style={{ textAlign: 'center' }}>
                   Ảnh đã gửi xong sẽ được giữ nguyên, không gửi lại từ đầu.
@@ -877,6 +948,19 @@ export function App() {
               </div>
             </div>
 
+            {rejected.length > 0 && (
+              <div className="cw-reject" style={{ textAlign: 'left' }}>
+                <div className="cw-reject-head"><b>{rejected.length} file đã bị từ chối</b></div>
+                {rejected.slice(0, 5).map((item, index) => (
+                  <div className="cw-reject-row" key={`${item.name}-${index}`}>
+                    <span className="cw-reject-name">{item.name}</span>
+                    <span>{item.reason}</span>
+                  </div>
+                ))}
+                <small>{receipt.count} ảnh hợp lệ đã được gửi và lưu.</small>
+              </div>
+            )}
+
             <div className="cw-actions">
               <button
                 className="cw-btn"
@@ -915,7 +999,7 @@ export function App() {
       <input
         ref={galleryRef}
         type="file"
-        accept="image/*,.heic,.heif"
+        accept={ACCEPT_ATTRIBUTE}
         multiple
         hidden
         onChange={(e) => {
@@ -926,7 +1010,7 @@ export function App() {
       <input
         ref={cameraRef}
         type="file"
-        accept="image/*"
+        accept={ACCEPT_ATTRIBUTE}
         capture="environment"
         hidden
         onChange={(e) => {

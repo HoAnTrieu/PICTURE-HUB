@@ -659,6 +659,20 @@ export class Repo {
     this.db.run('UPDATE notifications SET read_at = COALESCE(read_at, ?)', [iso()]);
   }
 
+  deleteNotification(id: number) {
+    this.db.run('DELETE FROM notifications WHERE id = ?', [id]);
+  }
+
+  deleteReadNotifications(): number {
+    const res = this.db.run('DELETE FROM notifications WHERE read_at IS NOT NULL');
+    return Number(res.changes ?? 0);
+  }
+
+  deleteAllNotifications(): number {
+    const res = this.db.run('DELETE FROM notifications');
+    return Number(res.changes ?? 0);
+  }
+
   recentActivity(limit = 20): ActivityEntry[] {
     return this.db
       .all<Record<string, any>>('SELECT * FROM activity_log ORDER BY created_at DESC, id DESC LIMIT ?', [limit])

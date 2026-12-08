@@ -44,7 +44,8 @@ interface AppContextValue {
   setUnread: (n: number) => void;
   refreshUnread: () => Promise<void>;
   popup: UploadPopup | null;
-  dismissPopup: () => void;
+  popups: UploadPopup[];
+  dismissPopup: (id: number) => void;
   globalSearch: string;
   setGlobalSearch: (value: string) => void;
   focusSubmission: number | null;
@@ -116,12 +117,12 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
   const [page, setPage] = useState<Page>('dashboard');
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [unread, setUnread] = useState(0);
-  const [popup, setPopup] = useState<UploadPopup | null>(null);
+  const [popups, setPopups] = useState<UploadPopup[]>([]);
+  const popupsRef = useRef<UploadPopup[]>([]);
   const [globalSearch, setGlobalSearch] = useState('');
   const [focusSubmission, setFocusSubmission] = useState<number | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(boot.firstRun);
   const [theme, setThemeState] = useState<'light' | 'dark'>(() => applyThemeAttribute(boot.settings.appearance.theme));
-  const popupTimer = useRef<number | null>(null);
   const statsTimer = useRef<number | null>(null);
   const toastTimers = useRef(new Map<number, number>());
   const toastId = useRef(1);
@@ -183,10 +184,21 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
     scroller?.scrollTo({ top: 0 });
   }, []);
 
-  const dismissPopup = useCallback(() => {
-    setPopup(null);
-    if (popupTimer.current) window.clearTimeout(popupTimer.current);
-  }, []);
+  const dismissPopup = useCallback(
+    (notificationId: number) => {
+      const target = popupsRef.current.find((p) => p.notification.id === notificationId);
+      popupsRef.current = popupsRef.current.filter((p) => p.notification.id !== notificationId);
+      setPopups((list) => list.filter((p) => p.notification.id !== notificationId));
+      if (target && !target.notification.readAt) {
+        setUnread((n) => Math.max(0, n - 1));
+        void window.hh.notifications
+          .markRead(notificationId)
+          .then(() => refreshUnread())
+          .catch(() => undefined);
+      }
+    },
+    [refreshUnread],
+  );
 
   const reloadBootstrap = useCallback(async () => {
     const bootNext = await window.hh.app.bootstrap();
@@ -216,10 +228,10 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
   useEffect(() => {
     const unsubscribe = window.hh.app.onEvent((event: AppEvent) => {
       if (event.type === 'upload:completed') {
-        setPopup({ submission: event.submission, notification: event.notification, photos: event.photos });
+        const popup = { submission: event.submission, notification: event.notification, photos: event.photos };
+        popupsRef.current = [popup, ...popupsRef.current.filter((p) => p.notification.id !== popup.notification.id)].slice(0, 3);
+        setPopups(popupsRef.current);
         playNotificationSound(settings);
-        if (popupTimer.current) window.clearTimeout(popupTimer.current);
-        popupTimer.current = window.setTimeout(() => setPopup(null), Math.max(4, settings.notifications.popupSeconds) * 1000);
         setUnread((n) => n + 1);
         void refreshStats();
         setStatsVersion((v) => v + 1);
@@ -260,7 +272,6 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
   useEffect(
     () => () => {
       if (statsTimer.current) window.clearTimeout(statsTimer.current);
-      if (popupTimer.current) window.clearTimeout(popupTimer.current);
       for (const timer of toastTimers.current.values()) window.clearTimeout(timer);
       toastTimers.current.clear();
     },
@@ -286,7 +297,8 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
       unread,
       setUnread,
       refreshUnread,
-      popup,
+      popup: popups[0] ?? null,
+      popups,
       dismissPopup,
       globalSearch,
       setGlobalSearch,
@@ -313,7 +325,7 @@ export function AppProvider({ boot, children }: { boot: Bootstrap; children: Rea
       dismissToast,
       unread,
       refreshUnread,
-      popup,
+      popups,
       dismissPopup,
       globalSearch,
       focusSubmission,

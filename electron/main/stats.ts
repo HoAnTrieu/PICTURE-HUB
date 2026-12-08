@@ -4,7 +4,7 @@ import type { SettingsStore } from './settings';
 import type { CertManager } from './https';
 import type { SyncService } from './sync';
 import { diskUsage } from './storage';
-import { accessUrls, lanAddresses, primaryLanIp } from './net';
+import { accessUrls, bindAddress, lanAddresses } from './net';
 
 export function currentNetwork(
   settings: SettingsStore,
@@ -35,7 +35,8 @@ export function currentNetwork(
 
 export function primaryAccessUrl(settings: SettingsStore): string {
   const cfg = settings.get();
-  const ips = primaryLanIp() ? [primaryLanIp()!] : [];
+  const bound = bindAddress(cfg.https.lanIp);
+  const ips = bound === '127.0.0.1' ? [] : [bound];
   if (cfg.https.domain) return accessUrls(cfg.https.domain, cfg.network.port, ips)[0];
   return accessUrls('', cfg.network.port, ips)[0] ?? `https://localhost:${cfg.network.port}`;
 }

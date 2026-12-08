@@ -176,6 +176,33 @@ describe('upload pipeline', () => {
     ).rejects.toThrow('vượt quá');
   });
 
+  test('rejects ICO/spoofed files per file and still uploads valid photos', async () => {
+    const ico = Buffer.from('0000010001002020', 'hex');
+    const spoof = Buffer.from('MZ\x90\x00not-a-jpeg');
+    const { uploadId, state, buffers } = await createUpload([
+      { name: 'icon.ICO', buffer: ico },
+      { name: 'fake.JPG', buffer: spoof },
+      { name: 'real.png', buffer: png },
+    ]);
+    const icoFile = state.files.find((f) => f.name === 'icon.ICO')!;
+    const spoofFile = state.files.find((f) => f.name === 'fake.JPG')!;
+    const goodFile = state.files.find((f) => f.name === 'real.png')!;
+    await uploads.writeChunk(uploadId, icoFile.fileId, 0, ico);
+    await expect(uploads.completeFile(uploadId, icoFile.fileId)).rejects.toThrow('.ico');
+    await uploads.writeChunk(uploadId, spoofFile.fileId, 0, spoof);
+    await expect(uploads.completeFile(uploadId, spoofFile.fileId)).rejects.toThrow('không phải ảnh');
+    await uploads.writeChunk(uploadId, goodFile.fileId, 0, png);
+    await uploads.completeFile(uploadId, goodFile.fileId);
+    const res = await uploads.completeUpload(uploadId);
+    expect(res.submission.photoCount).toBe(1);
+    const after = uploads.getState(uploadId);
+    expect(after.files.find((f) => f.fileId === icoFile.fileId)?.status).toBe('error');
+    expect(after.files.find((f) => f.fileId === icoFile.fileId)?.error).toContain('Chỉ nhận');
+    expect(repo.listPhotos({ submissionId: res.submission.id, status: 'active', limit: 20, offset: 0 }).total).toBe(1);
+    expect(repo.recentActivity(20).some((a) => a.type === 'upload.reject')).toBe(true);
+    expect(buffers.length).toBe(3);
+  });
+
   test('rejects path traversal in identifiers', async () => {
     const customerId = repo.findCustomerByPhone('0901234567')!.id;
     await expect(

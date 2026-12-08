@@ -108,3 +108,11 @@ release/HungHUB-Setup-1.0.0.exe
 - Bản packaged đã chạy lại sau build cuối: tiêu đề đúng, server HTTPS 200, first-run = true, storage override hoạt động.
 - Chưa tạo GitHub Release tự động: máy không có `gh` CLI/token. Tạo Release thủ công từ tag `v1.0.0`, đính kèm installer + ZIP.
 
+## FOLLOWUP v1.1.0 (đang làm, 2026-12-08)
+
+- Bước 1 local-only: đã bỏ Cloudflare (outbound duy nhất còn DuckDNS + Let's Encrypt), server chỉ bind IP LAN (không 0.0.0.0), watcher đổi IP sẽ rebind + cập nhật DuckDNS, `openExternal` chỉ cho duckdns.org/letsencrypt.org. Còn rà script/installer.
+- Bước 2 thông báo: thêm mark-read khi mở/đóng popup, badge cập nhật, popup xếp chồng tối đa 3, tạm dừng khi rê chuột, API xóa từng cái/đã đọc/tất cả, nút X trong lịch sử; test `notifications.test.ts`.
+- Bước 3 file: allowlist chung `electron/shared/imageTypes.ts`; client chặn ICO/SVG/PDF/0 byte/quá lớn theo tên, server kiểm magic + decode sharp, báo lỗi từng file, lưu log `upload.reject`; test `files.test.ts`.
+- Bước 4 DuckDNS: đang dựng app con + token DPAPI + ACME staging→production. Chưa chạy thật vì không có token.
+
+

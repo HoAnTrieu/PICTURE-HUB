@@ -1384,6 +1384,21 @@ html[data-theme='dark'] .toast {
 .notif-pop-head b {
   font-size: 13px;
 }
+.notif-pop-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+}
+.notif-x {
+  width: 26px;
+  height: 26px;
+  align-self: center;
+  opacity: 0.55;
+}
+.notif-item:hover .notif-x {
+  opacity: 1;
+}
 .notif-list {
   overflow: auto;
 }
@@ -1427,12 +1442,26 @@ html[data-theme='dark'] .toast {
   display: block;
 }
 
-.upload-pop {
+.upload-stack {
   position: fixed;
-  top: 78px;
-  right: 24px;
+  right: 22px;
+  bottom: 22px;
   z-index: 85;
   width: 360px;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  pointer-events: none;
+}
+.upload-stack .upload-pop {
+  pointer-events: auto;
+}
+.upload-pop {
+  position: relative;
+  top: auto;
+  right: auto;
+  z-index: 85;
+  width: 100%;
   background: var(--surface);
   border: 1px solid var(--gold);
   border-radius: 18px;

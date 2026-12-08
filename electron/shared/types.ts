@@ -32,8 +32,7 @@ export interface AppSettings {
     mode: 'selfsigned' | 'acme';
     domain: string;
     email: string;
-    provider: 'cloudflare' | 'manual';
-    cloudflareToken: string;
+    provider: 'duckdns' | 'manual';
     staging: boolean;
     autoRenew: boolean;
     lastIssuedAt: string | null;
@@ -276,6 +275,7 @@ export interface UploadStateFile {
   size: number;
   received: number;
   status: 'pending' | 'uploading' | 'complete' | 'error';
+  error?: string | null;
   photoId: number | null;
 }
 
@@ -312,6 +312,8 @@ export interface AppPaths {
 export interface HttpsStatus {
   mode: 'selfsigned' | 'acme';
   domain: string | null;
+  provider: 'duckdns' | 'manual';
+  duckdnsConfigured: boolean;
   expiresAt: string | null;
   daysLeft: number | null;
   secure: boolean;

@@ -2,7 +2,9 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
+import sharp from 'sharp';
 import { customerFolder, dateFolder, safeJoin, sanitizeFileName, timePrefix, toPosix } from '../shared/paths';
+import { isAcceptedImageExt } from '../shared/imageTypes';
 
 export interface DetectedImage {
   ext: string;
@@ -28,6 +30,25 @@ export function detectImageBuffer(buf: Buffer): DetectedImage | null {
     if (AVIF_BRANDS.has(brand)) return { ext: 'avif', mime: 'image/avif' };
   }
   return null;
+}
+
+/**
+ * Magic bytes are necessary but not sufficient: a truncated/corrupt file can
+ * carry a valid signature. Decode a real frame for formats sharp understands.
+ * HEIC is validated by its ISO-BMFF signature because sharp has no HEIC codec.
+ */
+export async function validateImageFile(filePath: string, detected: DetectedImage): Promise<boolean> {
+  if (!isAcceptedImageExt(detected.ext)) return false;
+  if (detected.ext === 'heic' || detected.ext === 'heif') return true;
+  try {
+    const meta = await sharp(filePath, { limitInputPixels: 500_000_000 }).metadata();
+    if (!meta.width || !meta.height) return false;
+    // Force a tiny decode so truncated payloads fail instead of being saved.
+    await sharp(filePath, { limitInputPixels: 500_000_000 }).resize(8, 8, { fit: 'inside' }).toBuffer();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function detectImageType(filePath: string): Promise<DetectedImage | null> {

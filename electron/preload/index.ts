@@ -59,6 +59,9 @@ const api: HhApi = {
     unread: () => invoke('notifications:unread'),
     markRead: (id) => invoke('notifications:read', id),
     markAllRead: () => invoke('notifications:read-all'),
+    remove: (id) => invoke('notifications:delete', id),
+    removeRead: () => invoke('notifications:delete-read'),
+    removeAll: () => invoke('notifications:delete-all'),
   },
   qr: {
     data: () => invoke('qr:data'),
@@ -70,6 +73,7 @@ const api: HhApi = {
   https: {
     status: () => invoke('https:status'),
     issue: (manual) => invoke('https:issue', manual),
+    setDuckdnsToken: (token) => invoke('https:set-duckdns-token', token),
     verifyManual: () => invoke('https:verify'),
     cancelManual: () => invoke('https:cancel'),
   },
@@ -93,6 +97,7 @@ const api: HhApi = {
     quit: () => invoke('system:quit'),
     restart: () => invoke('system:restart'),
     setZoom: (factor) => invoke('system:set-zoom', factor),
+    openDomainWizard: () => invoke('system:open-domain-wizard'),
   },
 };
 

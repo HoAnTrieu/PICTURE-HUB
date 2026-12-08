@@ -1,4 +1,5 @@
-import { app, BrowserWindow, Menu, Notification, Tray, clipboard, nativeImage, nativeTheme, protocol, shell } from 'electron';
+import { app, BrowserWindow, Menu, Notification, Tray, clipboard, nativeImage, nativeTheme, protocol, safeStorage, shell } from 'electron';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import type { AppEvent, AppPaths } from '../shared/types';
@@ -11,12 +12,16 @@ import { ThumbService } from './thumbnails';
 import { UploadService } from './uploads';
 import { SyncService } from './sync';
 import { CertManager } from './https';
+import { SecretStore } from './secrets';
+import { DuckDnsService } from './duckdns';
+import { WizardService } from './wizard';
 import { ApiServer } from './server';
 import { LibraryService } from './library';
 import { BackupService } from './backup';
 import { MediaService } from './media';
 import { registerIpc } from './ipc';
 import { currentNetwork } from './stats';
+import { primaryLanIp } from './net';
 
 protocol.registerSchemesAsPrivileged([
   {
@@ -63,7 +68,13 @@ let thumbs: ThumbService;
 let uploads: UploadService;
 let sync: SyncService;
 let certs: CertManager;
+let secrets: SecretStore;
+let duck: DuckDnsService;
 let server: ApiServer;
+let wizard: WizardService;
+let wizardWindow: BrowserWindow | null = null;
+let wizardPair = '';
+const launchedForWizard = process.argv.includes('--domain-wizard');
 let library: LibraryService;
 let backup: BackupService;
 let timers: NodeJS.Timeout[] = [];
@@ -93,6 +104,49 @@ function webDir(): string {
 
 function adminIndex(): string {
   return app.isPackaged ? path.join(process.resourcesPath, 'admin', 'index.html') : path.join(__dirname, '..', 'dist-admin', 'index.html');
+}
+
+function openWizardWindow() {
+  if (!settings || !wizard) return;
+  if (wizardWindow && !wizardWindow.isDestroyed()) {
+    if (wizardWindow.isMinimized()) wizardWindow.restore();
+    wizardWindow.show();
+    wizardWindow.focus();
+    return;
+  }
+  wizardPair = crypto.randomBytes(24).toString('hex');
+  const brand = makeBrand(settings.get().brand.name);
+  wizardWindow = new BrowserWindow({
+    width: 980,
+    height: 780,
+    minWidth: 860,
+    minHeight: 680,
+    show: false,
+    backgroundColor: resolvedDark() ? '#0B0B0C' : '#F6F3EC',
+    title: `${brand.full} — Trợ lý tên miền`,
+    titleBarStyle: 'hidden',
+    titleBarOverlay: titleBarColors(),
+    webPreferences: {
+      preload: path.join(__dirname, 'wizard-preload.js'),
+      additionalArguments: [`--hh-pair=${wizardPair}`],
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: false,
+      webSecurity: true,
+    },
+  });
+  wizardWindow.setMenuBarVisibility(false);
+  wizardWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  wizardWindow.webContents.on('will-navigate', (event, url) => {
+    if (!url.startsWith('file://')) event.preventDefault();
+  });
+  wizardWindow.once('ready-to-show', () => wizardWindow?.show());
+  wizardWindow.on('closed', () => {
+    wizardWindow = null;
+    wizardPair = '';
+  });
+  void wizardWindow.loadFile(adminIndex(), { query: { wizard: '1' } });
 }
 
 function applyLoginItem() {
@@ -172,7 +226,12 @@ async function createMainWindow() {
   });
   mainWindow.setMenuBarVisibility(false);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    if (/^https?:/i.test(url)) void shell.openExternal(url);
+    if (/^https?:\/\//i.test(url)) {
+      const host = new URL(url).hostname.toLowerCase();
+      if (host === 'duckdns.org' || host.endsWith('.duckdns.org') || host === 'letsencrypt.org' || host.endsWith('.letsencrypt.org')) {
+        void shell.openExternal(url);
+      }
+    }
     return { action: 'deny' };
   });
   mainWindow.webContents.on('will-navigate', (event, url) => {
@@ -371,10 +430,16 @@ async function boot() {
   db = new Db(p.db);
   repo = new Repo(db);
   settings = new SettingsStore(db, p.userData, app.getPath('pictures'));
+  secrets = new SecretStore(db, {
+    available: () => safeStorage.isEncryptionAvailable(),
+    encrypt: (value) => safeStorage.encryptString(value).toString('base64'),
+    decrypt: (value) => safeStorage.decryptString(Buffer.from(value, 'base64')),
+  });
+  duck = new DuckDnsService(logger);
   thumbs = new ThumbService(p.thumbnails, logger);
   uploads = new UploadService(db, repo, settings, logger, thumbs);
   sync = new SyncService(repo, db, settings, logger);
-  certs = new CertManager(p.userData, db, settings, logger);
+  certs = new CertManager(p.userData, db, settings, logger, secrets, duck);
   library = new LibraryService(db, repo, settings, logger, thumbs);
   backup = new BackupService(p.userData, db, repo, settings, logger);
   server = new ApiServer({
@@ -388,6 +453,7 @@ async function boot() {
     thumbs,
     webDir: webDir(),
   });
+  wizard = new WizardService(settings, secrets, duck, certs, server, logger);
 
   await certs.init();
   await fs.promises.mkdir(settings.get().storage.root, { recursive: true });
@@ -395,6 +461,7 @@ async function boot() {
     port: settings.get().network.port,
     mode: settings.get().https.mode,
     domain: settings.get().https.domain,
+    lanIp: settings.get().https.lanIp,
   });
 
   registerIpc({
@@ -411,6 +478,10 @@ async function boot() {
     library,
     backup,
     getWindow: () => mainWindow,
+    openWizard: () => openWizardWindow(),
+    getWizardPair: () => wizardPair,
+    getWizardWindow: () => wizardWindow,
+    wizard,
     broadcast,
     quit: () => void quitApp(),
     fontsDir: path.join(assetsDir(), 'fonts'),
@@ -422,6 +493,7 @@ async function boot() {
 
   createSplash();
   await createMainWindow();
+  if (launchedForWizard) openWizardWindow();
   createTray();
   updateChrome();
   applyLoginItem();
@@ -466,6 +538,7 @@ async function boot() {
       port: next.network.port,
       mode: next.https.mode,
       domain: next.https.domain,
+      lanIp: next.https.lanIp,
     });
     if (config !== lastServerConfig) {
       lastServerConfig = config;
@@ -518,7 +591,7 @@ async function boot() {
       broadcast({
         type: 'toast',
         kind: 'info',
-        message: `Chứng chỉ HTTPS còn ${certDays} ngày. Ứng dụng sẽ tự gia hạn nếu có Cloudflare token.`,
+        message: `Chứng chỉ HTTPS còn ${certDays} ngày. Ứng dụng sẽ tự gia hạn khi đã cấu hình DuckDNS.`,
       });
     }, 6000);
   }
@@ -570,12 +643,24 @@ function scheduleJobs() {
       const signature = JSON.stringify(network.lanIps);
       if (signature !== lastLanSignature) {
         lastLanSignature = signature;
+        const primary = primaryLanIp();
+        const configured = settings.get().https.lanIp;
+        if (configured && !network.lanIps.includes(configured) && primary) {
+          settings.updateQuiet({ https: { lanIp: primary } });
+        }
         broadcast({ type: 'network:changed', network });
         broadcast({ type: 'stats:changed' });
         updateChrome();
         if (settings.get().https.mode === 'selfsigned') {
           // Keep the development certificate in sync with the LAN address.
           void certs.generateSelfSigned().catch(() => undefined);
+        }
+        // The HTTPS server binds one LAN interface. Re-bind when Windows moves
+        // the address (Wi-Fi reconnect, hotspot start/stop) and refresh the
+        // DuckDNS A record when managed by the wizard.
+        void restartServer();
+        if (settings.get().https.provider === 'duckdns') {
+          void certs.updateARecord().catch(() => undefined);
         }
         const url = network.accessUrls[0];
         if (!network.online) {
@@ -609,6 +694,9 @@ async function cleanup() {
   cleaning = true;
   for (const timer of timers) clearInterval(timer);
   timers = [];
+  certs?.dispose();
+  wizardWindow?.destroy();
+  wizardWindow = null;
   await sync?.stop().catch(() => undefined);
   await server?.stop().catch(() => undefined);
   try {
@@ -620,8 +708,9 @@ async function cleanup() {
   cleaned = true;
 }
 
-app.on('second-instance', () => {
-  showWindow();
+app.on('second-instance', (_event, argv) => {
+  if (argv.includes('--domain-wizard')) openWizardWindow();
+  else showWindow();
 });
 
 app.on('before-quit', (event) => {

@@ -154,6 +154,7 @@ const MIGRATIONS: string[] = [
     updated_at TEXT NOT NULL
   );
   `,
+  `ALTER TABLE upload_files ADD COLUMN error TEXT;`,
 ];
 
 export class Db {

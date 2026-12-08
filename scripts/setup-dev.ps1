@@ -38,36 +38,13 @@ if ($os.Major -lt 10) { Fail 'Cần Windows 10 trở lên.' }
 
 # Git
 if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Write-Log 'Chưa có Git, đang thử cài bằng winget...' 'WARN'
-    if (Get-Command winget -ErrorAction SilentlyContinue) {
-        & winget install --id Git.Git -e --source winget --accept-source-agreements --accept-package-agreements --silent
-        Refresh-Path
-    }
-}
-if (-not (Get-Command git -ErrorAction SilentlyContinue)) {
-    Fail 'Thiếu Git. Cài Git for Windows rồi chạy lại script: https://git-scm.com/download/win'
+    Fail 'Thiếu Git. Cài Git for Windows thủ công từ https://git-scm.com/download/win rồi chạy lại script.'
 }
 Write-Log ("Git: " + ((git --version) -join ' ')) 'OK'
 
 # Bun
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
-    Write-Log 'Chưa có Bun, đang thử cài...' 'WARN'
-    if (Get-Command winget -ErrorAction SilentlyContinue) {
-        try {
-            & winget install --id Oven-sh.Bun -e --source winget --accept-source-agreements --accept-package-agreements --silent
-        } catch {
-            Write-Log 'winget không cài được Bun, thử installer chính thức.' 'WARN'
-        }
-        Refresh-Path
-    }
-    if (-not (Get-Command bun -ErrorAction SilentlyContinue)) {
-        try {
-            Invoke-RestMethod https://bun.sh/install.ps1 | Invoke-Expression
-            Refresh-Path
-        } catch {
-            Fail 'Không cài được Bun. Tải tại https://bun.sh rồi chạy lại.'
-        }
-    }
+    Fail 'Thiếu Bun. Cài thủ công từ https://bun.sh rồi chạy lại script (script không tự tải công cụ từ Internet).'
 }
 if (-not (Get-Command bun -ErrorAction SilentlyContinue)) { Fail 'Thiếu Bun.' }
 Write-Log ("Bun: " + ((bun --version) -join ' ')) 'OK'

@@ -76,6 +76,8 @@ export function SettingsPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [httpsStatus, setHttpsStatus] = useState<HttpsStatus | null>(null);
   const [httpsBusy, setHttpsBusy] = useState(false);
+  const [duckToken, setDuckToken] = useState('');
+  const [tokenBusy, setTokenBusy] = useState(false);
   const [backups, setBackups] = useState<BackupEntry[]>([]);
   const [restoreTarget, setRestoreTarget] = useState<BackupEntry | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticInfo | null>(null);
@@ -221,6 +223,20 @@ export function SettingsPage() {
       void refreshHttps();
     } finally {
       setHttpsBusy(false);
+    }
+  };
+
+  const saveDuckToken = async (clear = false) => {
+    setTokenBusy(true);
+    try {
+      const s = await window.hh.https.setDuckdnsToken(clear ? null : duckToken.trim());
+      setHttpsStatus(s);
+      setDuckToken('');
+      toast('success', clear ? 'Đã xoá token DuckDNS.' : 'Đã lưu token DuckDNS (mã hóa bằng Windows).');
+    } catch (err) {
+      toast('error', (err as Error).message, 'Không lưu được token');
+    } finally {
+      setTokenBusy(false);
     }
   };
 
@@ -773,35 +789,52 @@ export function SettingsPage() {
                     <div className="field">
                       <label>Nhà cung cấp DNS</label>
                       <select className="select" value={draft.https.provider} onChange={(e) => patch('https', { provider: e.target.value as never })}>
-                        <option value="cloudflare">Cloudflare (tự động)</option>
+                        <option value="duckdns">DuckDNS (tự động)</option>
                         <option value="manual">Thêm bản ghi thủ công</option>
                       </select>
                     </div>
-                    {draft.https.provider === 'cloudflare' && (
+                    {draft.https.provider === 'duckdns' && (
                       <div className="field full">
                         <label>
                           <span className="row" style={{ gap: 6 }}>
-                            <KeyRound size={13} /> Cloudflare API Token
+                            <KeyRound size={13} /> DuckDNS token
+                            {httpsStatus?.duckdnsConfigured && <span className="badge ok">Đã lưu</span>}
                           </span>
                           <a
-                            href="https://dash.cloudflare.com/profile/api-tokens"
+                            href="https://www.duckdns.org"
                             onClick={(e) => {
                               e.preventDefault();
-                              void window.hh.system.openExternal('https://dash.cloudflare.com/profile/api-tokens');
+                              void window.hh.system.openDomainWizard();
                             }}
                             style={{ color: 'var(--info)', fontSize: 11 }}
                           >
-                            Tạo token
+                            Mở Trợ lý tên miền
                           </a>
                         </label>
-                        <input
-                          className="input mono"
-                          type="password"
-                          placeholder="Token có quyền Zone:DNS:Edit và Zone:Zone:Read"
-                          value={draft.https.cloudflareToken}
-                          onChange={(e) => patch('https', { cloudflareToken: e.target.value })}
-                        />
-                        <span className="hint">Token chỉ lưu trên máy này, dùng để tạo bản ghi TXT xác minh và gia hạn.</span>
+                        <div className="row" style={{ gap: 8 }}>
+                          <input
+                            className="input mono"
+                            type="password"
+                            placeholder={httpsStatus?.duckdnsConfigured ? '••••••••  (đã lưu, nhập để thay)' : 'Dán token DuckDNS vào đây'}
+                            value={duckToken}
+                            onChange={(e) => setDuckToken(e.target.value)}
+                          />
+                          <button
+                            className="btn"
+                            disabled={tokenBusy || !duckToken.trim()}
+                            onClick={() => void saveDuckToken(false)}
+                          >
+                            {tokenBusy ? <Spinner /> : <Save size={14} />} Lưu
+                          </button>
+                          {httpsStatus?.duckdnsConfigured && (
+                            <button className="btn btn-ghost" disabled={tokenBusy} onClick={() => void saveDuckToken(true)}>
+                              Xoá
+                            </button>
+                          )}
+                        </div>
+                        <span className="hint">
+                          Token chỉ lưu trên máy này, được mã hóa bằng Windows (DPAPI), không hiện lại và không gửi ra ngoài.
+                        </span>
                       </div>
                     )}
                     <div className="field">
@@ -884,7 +917,12 @@ export function SettingsPage() {
                   </button>
                   <button
                     className="btn btn-primary"
-                    disabled={httpsBusy || !draft.https.domain || draft.https.mode !== 'acme'}
+                    disabled={
+                      httpsBusy ||
+                      !draft.https.domain ||
+                      draft.https.mode !== 'acme' ||
+                      (draft.https.provider === 'duckdns' && !httpsStatus?.duckdnsConfigured)
+                    }
                     onClick={() => void issueCertificate(draft.https.provider === 'manual')}
                   >
                     {httpsBusy ? (
@@ -896,7 +934,7 @@ export function SettingsPage() {
                     )}
                     {draft.https.provider === 'manual' ? 'Cấp bằng DNS thủ công' : 'Cấp / gia hạn tự động'}
                   </button>
-                  {draft.https.provider === 'cloudflare' && (
+                  {draft.https.provider === 'duckdns' && (
                     <button
                       className="btn"
                       disabled={httpsBusy || !draft.https.domain || draft.https.mode !== 'acme'}

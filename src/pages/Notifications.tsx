@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, BellOff, Check, CheckCheck, Inbox, RefreshCw } from 'lucide-react';
+import { Bell, BellOff, Check, CheckCheck, Inbox, RefreshCw, Trash2, X } from 'lucide-react';
 import type { Notification } from '../../electron/shared/types';
 import { useApp } from '../lib/state';
 import { fmtDateTime, timeAgo } from '../lib/format';
-import { EmptyState, ErrorBanner, Segmented, Spinner } from '../components/ui';
+import { ConfirmDialog, EmptyState, ErrorBanner, Segmented, Spinner } from '../components/ui';
 
 export function NotificationsPage() {
   const { navigate, setFocusSubmission, refreshUnread, toast } = useApp();
@@ -11,6 +11,8 @@ export function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
+  const [confirm, setConfirm] = useState<'read' | 'all' | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -40,6 +42,32 @@ export function NotificationsPage() {
     }
   };
 
+  const remove = async (n: Notification) => {
+    try {
+      await window.hh.notifications.remove(n.id);
+      setItems((list) => list.filter((x) => x.id !== n.id));
+      await refreshUnread();
+    } catch (err) {
+      toast('error', (err as Error).message);
+    }
+  };
+
+  const doDelete = async () => {
+    if (!confirm) return;
+    setDeleting(true);
+    try {
+      const res = confirm === 'all' ? await window.hh.notifications.removeAll() : await window.hh.notifications.removeRead();
+      await load();
+      await refreshUnread();
+      setConfirm(null);
+      toast('success', `Đã xóa ${res.removed} thông báo. Lượt gửi và ảnh gốc vẫn được giữ.`);
+    } catch (err) {
+      toast('error', (err as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
   const filtered = filter === 'unread' ? items.filter((n) => !n.readAt) : items;
 
   return (
@@ -60,6 +88,16 @@ export function NotificationsPage() {
             }}
           >
             <CheckCheck size={15} /> Đánh dấu đã đọc
+          </button>
+          <button
+            className="btn"
+            disabled={!items.some((n) => n.readAt)}
+            onClick={() => setConfirm('read')}
+          >
+            <Trash2 size={15} /> Xóa đã đọc
+          </button>
+          <button className="btn" disabled={!items.length} onClick={() => setConfirm('all')}>
+            <Trash2 size={15} /> Xóa tất cả
           </button>
           <button className="btn" onClick={() => void load()}>
             <RefreshCw size={15} className={loading ? 'spin' : ''} /> Làm mới
@@ -121,11 +159,32 @@ export function NotificationsPage() {
                 ) : (
                   <Check size={16} style={{ color: 'var(--muted-2)', alignSelf: 'center' }} />
                 )}
+                <button
+                  className="icon-btn"
+                  title="Xóa thông báo này"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void remove(n);
+                  }}
+                >
+                  <X size={14} />
+                </button>
               </div>
             ))}
           </div>
         )}
       </div>
+
+      <ConfirmDialog
+        open={!!confirm}
+        title={confirm === 'all' ? 'Xóa tất cả thông báo?' : 'Xóa thông báo đã đọc?'}
+        message="Chỉ lịch sử thông báo bị xóa; lượt gửi, khách hàng và ảnh gốc vẫn được giữ nguyên."
+        confirmLabel="Xóa"
+        danger
+        busy={deleting}
+        onConfirm={() => void doDelete()}
+        onClose={() => setConfirm(null)}
+      />
     </div>
   );
 }

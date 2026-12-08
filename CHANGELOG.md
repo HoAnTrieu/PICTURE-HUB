@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.1.0] - 2026-12-08
+
+### Added
+- **Trợ lý tên miền DuckDNS**: app con một cửa sổ, mở từ Settings hoặc shortcut riêng; hướng dẫn tạo tài khoản/tên miền, kiểm tra token thật, chọn IP LAN, cập nhật bản ghi A, kiểm tra DNS công cộng, cảnh báo DNS rebinding.
+- HTTPS tự động: ghi TXT qua DuckDNS, chờ lan truyền, chạy Let's Encrypt **staging trước** rồi production, cài chứng chỉ, cập nhật URL/QR; tự cập nhật A khi IP đổi, tự gia hạn ≤21 ngày với retry backoff.
+- Token DuckDNS lưu mã hóa Windows DPAPI (safeStorage), không đi qua IPC công khai, không log.
+- App con dùng preload riêng + pairing token một lần; chỉ nhận IPC từ cửa sổ đã ghép cặp.
+- Shortcut Start Menu “Hùng HUB - Trợ lý tên miền” (`--domain-wizard`).
+- Lịch sử thông báo: xóa từng thông báo, xóa đã đọc, xóa tất cả; nút X trong chuông và trang lịch sử.
+
+### Fixed
+- **Thông báo không tắt sau khi xem**: popup mở/đóng giờ đánh dấu đã đọc và cập nhật badge ngay; hỗ trợ tối đa 3 popup xếp chồng, tạm dừng auto-hide khi rê chuột, không đóng nhầm.
+- **File sai loại không báo lỗi**: một allowlist chung, client chặn ngay ICO/SVG/PDF/0 byte/quá lớn, server kiểm magic bytes + decode ảnh; file lỗi hiện tên + lý do + gợi ý, file hợp lệ cùng lượt vẫn gửi; log `upload.reject`.
+- Server chỉ bind IP LAN/Wi-Fi, không còn `0.0.0.0`; đổi IP sẽ rebind và cập nhật DuckDNS.
+- Bỏ Cloudflare API (outbound ngoài phạm vi local-only); `openExternal` giới hạn DuckDNS/Let's Encrypt.
+- Script không tự tải VC++/Bun/Git từ Internet; chỉ cảnh báo và yêu cầu cài thủ công.
+
 ## [1.0.0] - 2026-12-08
 
 ### Added

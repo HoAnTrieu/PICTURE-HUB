@@ -8,7 +8,8 @@ import type { Repo } from './repo';
 import type { SettingsStore } from './settings';
 import type { Logger } from './logger';
 import type { ThumbService } from './thumbnails';
-import { detectImageType, finalizeFile, hashFile } from './storage';
+import { detectImageType, finalizeFile, hashFile, validateImageFile } from './storage';
+import { ACCEPTED_LABEL, fileExtension, isAcceptedImageExt } from '../shared/imageTypes';
 import { safeJoin } from '../shared/paths';
 import { formatPhone } from '../shared/phone';
 import { makeBrand } from '../shared/brand';
@@ -130,7 +131,7 @@ export class UploadService extends EventEmitter {
     const upload = this.db.get<Record<string, any>>('SELECT * FROM uploads WHERE id = ?', [uploadId]);
     if (!upload) throw new UploadError('Không tìm thấy lượt gửi.', 404, 'not_found');
     const files = this.db.all<Record<string, any>>(
-      'SELECT file_id, name, size, received, status, photo_id FROM upload_files WHERE upload_id = ? ORDER BY created_at, file_id',
+      'SELECT file_id, name, size, received, status, error, photo_id FROM upload_files WHERE upload_id = ? ORDER BY created_at, file_id',
       [uploadId],
     );
     const submission = this.repo.getSubmissionByUploadId(uploadId);
@@ -143,6 +144,7 @@ export class UploadService extends EventEmitter {
         size: Number(f.size),
         received: Number(f.received),
         status: f.status,
+        error: f.error ? String(f.error) : null,
         photoId: f.photo_id == null ? null : Number(f.photo_id),
       })),
       receiptCode: submission?.code ?? null,
@@ -229,15 +231,29 @@ export class UploadService extends EventEmitter {
         throw new UploadError('Kích thước file không khớp. Vui lòng gửi lại.', 409, 'size_mismatch');
       }
       const detected = await detectImageType(tempPath);
-      if (!detected) {
+      const rejectImage = async (reason: string): Promise<never> => {
         await fsp.rm(tempPath, { force: true });
-        this.db.run("UPDATE upload_files SET status = 'error', updated_at = ? WHERE upload_id = ? AND file_id = ?", [
+        const message = `“${String(file.name).slice(0, 80)}”: ${reason} Chỉ nhận ${ACCEPTED_LABEL}.`;
+        this.db.run('UPDATE upload_files SET status = ?, error = ?, updated_at = ? WHERE upload_id = ? AND file_id = ?', [
+          'error',
+          message,
           new Date().toISOString(),
           uploadId,
           fileId,
         ]);
-        throw new UploadError('File không phải ảnh hợp lệ hoặc không được hỗ trợ.', 415, 'invalid_type');
+        this.repo.log('upload.reject', message, { submissionId: submission.id, fileId });
+        throw new UploadError(message, 415, 'unsupported_type');
+      };
+      if (!detected) {
+        const ext = fileExtension(String(file.name));
+        await rejectImage(
+          ext && !isAcceptedImageExt(ext) ? `File .${ext} không được hỗ trợ.` : 'File không phải ảnh hợp lệ.',
+        );
       }
+      if (!(await validateImageFile(tempPath, detected!))) {
+        await rejectImage('File ảnh bị hỏng hoặc không đọc được.');
+      }
+      const image = detected!;
       const customer = submission.customerId ? this.repo.getCustomer(submission.customerId) : null;
       const receivedAt = new Date();
       const finalized = await finalizeFile(
@@ -250,7 +266,7 @@ export class UploadService extends EventEmitter {
           submissionCode: submission.code,
           receivedAt,
         },
-        detected,
+        image,
       );
       const sha256 = await hashFile(finalized.absPath);
       const duplicateOfId = this.repo.findDuplicate(sha256);
@@ -300,8 +316,15 @@ export class UploadService extends EventEmitter {
         return { submission, state: this.getState(uploadId), notificationId: null };
       }
       const files = this.db.all<{ status: string }>('SELECT status FROM upload_files WHERE upload_id = ?', [uploadId]);
-      if (files.some((f) => f.status !== 'complete')) {
+      if (files.some((f) => f.status !== 'complete' && f.status !== 'error')) {
         throw new UploadError('Còn ảnh chưa gửi xong.', 409, 'incomplete');
+      }
+      const completeCount = this.db.scalar<number>(
+        "SELECT COUNT(*) FROM upload_files WHERE upload_id = ? AND status = 'complete'",
+        [uploadId],
+      );
+      if (!completeCount) {
+        throw new UploadError(`Không có ảnh hợp lệ nào. Chỉ nhận ${ACCEPTED_LABEL}.`, 415, 'no_valid_files');
       }
       const now = new Date().toISOString();
       this.db.transaction(() => {

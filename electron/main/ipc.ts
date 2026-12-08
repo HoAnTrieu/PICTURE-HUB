@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type OpenDialogOptions, type SaveDialogOptions } from 'electron';
+import { app, BrowserWindow, clipboard, dialog, ipcMain, shell, type OpenDialogOptions, type SaveDialogOptions, type IpcMainInvokeEvent } from 'electron';
 import fsp from 'node:fs/promises';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +15,7 @@ import type { UploadService } from './uploads';
 import type { SyncService } from './sync';
 import type { LibraryService } from './library';
 import type { BackupService } from './backup';
+import type { WizardService } from './wizard';
 import { makeBrand, validateBrandName } from '../shared/brand';
 import { buildDashboard, currentNetwork, primaryAccessUrl } from './stats';
 import { buildPosterHtmlAsync, getQrPayload } from './qr';
@@ -35,6 +36,10 @@ export interface IpcContext {
   library: LibraryService;
   backup: BackupService;
   getWindow: () => BrowserWindow | null;
+  openWizard: () => void;
+  getWizardPair: () => string;
+  getWizardWindow: () => BrowserWindow | null;
+  wizard: WizardService;
   broadcast: (event: AppEvent) => void;
   quit: () => void;
   fontsDir: string;
@@ -276,6 +281,12 @@ export function registerIpc(ctx: IpcContext) {
   ipcMain.handle('notifications:unread', async () => repo.unreadNotifications());
   ipcMain.handle('notifications:read', async (_e, id: number) => repo.markNotificationRead(id));
   ipcMain.handle('notifications:read-all', async () => repo.markAllNotificationsRead());
+  ipcMain.handle('notifications:delete', async (_e, id: number) => {
+    repo.deleteNotification(Number(id));
+    return { removed: 1 };
+  });
+  ipcMain.handle('notifications:delete-read', async () => ({ removed: repo.deleteReadNotifications() }));
+  ipcMain.handle('notifications:delete-all', async () => ({ removed: repo.deleteAllNotifications() }));
 
   ipcMain.handle('qr:data', async () => getQrPayload(settings.get(), primaryAccessUrl(settings)));
   ipcMain.handle('qr:export-png', async () => {
@@ -350,6 +361,10 @@ export function registerIpc(ctx: IpcContext) {
     ...certs.status(),
     accessUrls: server.accessUrls,
   }));
+  ipcMain.handle('https:set-duckdns-token', async (_e, token: string | null) => {
+    const status = certs.setDuckdnsToken(typeof token === 'string' ? token.trim() || null : null);
+    return { ...status, accessUrls: server.accessUrls };
+  });
   ipcMain.handle('https:issue', async (_e, manual: boolean) => {
     if (manual) {
       void certs.issueAcme(true).catch((err) => logger.warn('https', (err as Error).message));
@@ -387,7 +402,16 @@ export function registerIpc(ctx: IpcContext) {
   ipcMain.handle('system:open-path', async (_e, target: string) => shell.openPath(target));
   ipcMain.handle('system:open-external', async (_e, url: string) => {
     if (!/^(https?:|mailto:)/i.test(url)) throw new Error('Liên kết không hợp lệ.');
+    if (/^https?:/i.test(url)) {
+      const host = new URL(url).hostname.toLowerCase();
+      const allowed = host === 'duckdns.org' || host.endsWith('.duckdns.org') || host === 'letsencrypt.org' || host.endsWith('.letsencrypt.org');
+      if (!allowed) throw new Error('Chỉ mở liên kết DuckDNS hoặc Let\'s Encrypt.');
+    }
     await shell.openExternal(url);
+  });
+  ipcMain.handle('system:open-domain-wizard', async (event) => {
+    if (event.sender !== ctx.getWindow()?.webContents) throw new Error('Yêu cầu không hợp lệ.');
+    ctx.openWizard();
   });
   ipcMain.handle('system:quit', async () => ctx.quit());
   ipcMain.handle('system:restart', async () => {
@@ -398,6 +422,47 @@ export function registerIpc(ctx: IpcContext) {
     const win = requireWindow(ctx);
     const value = Math.min(1.5, Math.max(0.7, Number(factor) || 1));
     win?.webContents.setZoomFactor(value);
+  });
+
+  /* ---------------- Domain wizard (paired renderer only) ---------------- */
+  const guardWizard = (event: IpcMainInvokeEvent, payload: { pair?: string } | undefined) => {
+    const win = ctx.getWizardWindow();
+    if (!win || win.isDestroyed() || event.sender !== win.webContents || !payload?.pair || payload.pair !== ctx.getWizardPair()) {
+      throw new Error('Phiên trợ lý không hợp lệ. Hãy mở lại từ Hùng HUB.');
+    }
+  };
+  const wizardHandler = <T>(channel: string, fn: (args: unknown[]) => Promise<T> | T) => {
+    ipcMain.handle(channel, async (event, payload: { pair?: string; args?: unknown[] } | undefined) => {
+      guardWizard(event, payload);
+      return fn(Array.isArray(payload?.args) ? payload!.args! : []);
+    });
+  };
+
+  wizardHandler('wizard:init', async () => ctx.wizard.init());
+  wizardHandler('wizard:check', async ([input]) => ctx.wizard.check(input as never));
+  wizardHandler('wizard:save', async ([input]) => ctx.wizard.save(input as never));
+  wizardHandler('wizard:dns', async () => ctx.wizard.dnsCheck());
+  wizardHandler('wizard:start', async () => {
+    const win = ctx.getWizardWindow();
+    const listener = (event: unknown) => {
+      if (win && !win.isDestroyed()) win.webContents.send('wizard:event', event);
+    };
+    certs.on('progress', listener);
+    try {
+      return await ctx.wizard.start();
+    } finally {
+      certs.off('progress', listener);
+    }
+  });
+  wizardHandler('wizard:qr', async () => ctx.wizard.qr());
+  wizardHandler('wizard:open-duckdns', async () => shell.openExternal('https://www.duckdns.org'));
+  wizardHandler('wizard:open-main', async () => {
+    const win = ctx.getWindow();
+    if (win && !win.isDestroyed()) {
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
+    }
   });
 
   // Notifications popup is rendered from uploads.completed in index.ts.

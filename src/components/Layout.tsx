@@ -18,6 +18,7 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sun,
+  Trash2,
   Users,
   Wifi,
   X,
@@ -26,6 +27,7 @@ import type { Notification } from '../../electron/shared/types';
 import { useApp } from '../lib/state';
 import { fmtTime, timeAgo } from '../lib/format';
 import { Wordmark } from './Wordmark';
+import { ConfirmDialog } from './ui';
 
 const NAV: { group: string; items: { page: string; label: string; icon: React.ReactNode }[] }[] = [
   {
@@ -238,18 +240,52 @@ export function Topbar() {
 }
 
 function NotificationBell({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { navigate, setFocusSubmission, refreshUnread, setUnread, stats } = useApp();
+  const { navigate, setFocusSubmission, refreshUnread, setUnread, stats, toast } = useApp();
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(false);
+  const [confirm, setConfirm] = useState<'read' | 'all' | null>(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const load = () =>
+    window.hh.notifications
+      .list()
+      .then((list) => setItems(list));
+  const markRead = async (n: Notification) => {
+    await window.hh.notifications.markRead(n.id);
+    setItems((list) => list.map((x) => (x.id === n.id ? { ...x, readAt: x.readAt ?? new Date().toISOString() } : x)));
+    void refreshUnread();
+  };
+  const remove = async (n: Notification) => {
+    await window.hh.notifications.remove(n.id);
+    setItems((list) => list.filter((x) => x.id !== n.id));
+    void refreshUnread();
+  };
 
   useEffect(() => {
     if (!open) return;
     setLoading(true);
-    void window.hh.notifications
-      .list()
-      .then((list) => setItems(list.slice(0, 10)))
+    void load()
+      .then(() => refreshUnread())
+      .catch(() => undefined)
       .finally(() => setLoading(false));
-  }, [open, stats.pending]);
+  }, [open, stats.pending, refreshUnread]);
+
+  const doConfirm = async () => {
+    if (!confirm) return;
+    setDeleting(true);
+    try {
+      const res = confirm === 'all' ? await window.hh.notifications.removeAll() : await window.hh.notifications.removeRead();
+      await load();
+      await refreshUnread();
+      onClose();
+      toast('success', `Đã xóa ${res.removed} thông báo. Lượt gửi và ảnh vẫn được giữ.`);
+    } catch (err) {
+      toast('error', (err as Error).message);
+    } finally {
+      setDeleting(false);
+      setConfirm(null);
+    }
+  };
 
   if (!open) return null;
   return (
@@ -258,7 +294,7 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
       <div className="notif-pop">
         <div className="notif-pop-head">
           <b>Thông báo gần đây</b>
-          <div className="row">
+          <div className="row" style={{ gap: 6 }}>
             <button
               className="btn btn-sm btn-ghost"
               onClick={async () => {
@@ -270,6 +306,14 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
             >
               <CheckCheck size={14} /> Đã đọc tất cả
             </button>
+            <button
+              className="icon-btn"
+              title="Xóa thông báo đã đọc"
+              disabled={!items.some((n) => n.readAt)}
+              onClick={() => setConfirm('read')}
+            >
+              <Trash2 size={14} />
+            </button>
           </div>
         </div>
         <div className="notif-list">
@@ -279,13 +323,12 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
               Chưa có thông báo nào.
             </div>
           )}
-          {items.map((n) => (
+          {items.slice(0, 10).map((n) => (
             <div
               key={n.id}
               className={`notif-item ${n.readAt ? '' : 'unread'}`}
               onClick={async () => {
-                await window.hh.notifications.markRead(n.id);
-                void refreshUnread();
+                await markRead(n);
                 if (n.submissionId) {
                   setFocusSubmission(n.submissionId);
                   navigate('submissions');
@@ -300,47 +343,114 @@ function NotificationBell({ open, onClose }: { open: boolean; onClose: () => voi
                   <Inbox size={18} />
                 </div>
               )}
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <b>{n.title}</b>
                 <p>{n.body}</p>
                 <time>{timeAgo(n.createdAt)}</time>
               </div>
+              <button
+                className="icon-btn notif-x"
+                title="Đóng và đánh dấu đã đọc"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void markRead(n).then(() => remove(n));
+                }}
+              >
+                <X size={13} />
+              </button>
             </div>
           ))}
         </div>
-        <button
-          className="btn btn-ghost"
-          style={{ borderTop: '1px solid var(--line)', borderRadius: 0, height: 42 }}
-          onClick={() => {
-            navigate('notifications');
-            onClose();
-          }}
-        >
-          Xem tất cả lịch sử <ChevronRight size={14} />
-        </button>
+        <div className="notif-pop-foot">
+          <button
+            className="btn btn-ghost"
+            style={{ height: 40 }}
+            onClick={() => {
+              navigate('notifications');
+              onClose();
+            }}
+          >
+            Xem tất cả lịch sử <ChevronRight size={14} />
+          </button>
+          {items.length > 0 && (
+            <button className="btn btn-ghost" style={{ height: 40, color: 'var(--danger)' }} onClick={() => setConfirm('all')}>
+              <Trash2 size={14} /> Xóa tất cả
+            </button>
+          )}
+        </div>
       </div>
+      <ConfirmDialog
+        open={!!confirm}
+        title={confirm === 'all' ? 'Xóa tất cả thông báo?' : 'Xóa thông báo đã đọc?'}
+        message="Chỉ lịch sử thông báo bị xóa; lượt gửi, khách hàng và ảnh gốc vẫn được giữ nguyên."
+        confirmLabel="Xóa"
+        danger
+        busy={deleting}
+        onConfirm={() => void doConfirm()}
+        onClose={() => setConfirm(null)}
+      />
     </>
   );
 }
 
 export function UploadPopup() {
-  const { popup, dismissPopup, navigate, setFocusSubmission, settings } = useApp();
-  if (!popup || !settings.notifications.enabled || !settings.notifications.desktopPopup) return null;
-  const cover = popup.photos[0];
-  const open = () => {
-    setFocusSubmission(popup.submission.id);
-    navigate('submissions');
-    dismissPopup();
-  };
+  const { popups, dismissPopup, navigate, setFocusSubmission, settings } = useApp();
+  if (!popups.length || !settings.notifications.enabled || !settings.notifications.desktopPopup) return null;
   return (
-    <div className="upload-pop">
+    <div className="upload-stack">
+      {popups.map((popup) => (
+        <UploadCard
+          key={popup.notification.id}
+          popup={popup}
+          seconds={settings.notifications.popupSeconds}
+          onClose={() => dismissPopup(popup.notification.id)}
+          onOpen={() => {
+            dismissPopup(popup.notification.id);
+            setFocusSubmission(popup.submission.id);
+            navigate('submissions');
+          }}
+        />
+      ))}
+    </div>
+  );
+}
+
+function UploadCard({
+  popup,
+  seconds,
+  onClose,
+  onOpen,
+}: {
+  popup: ReturnType<typeof useApp>['popups'][number];
+  seconds: number;
+  onClose: () => void;
+  onOpen: () => void;
+}) {
+  const [paused, setPaused] = useState(false);
+  const closeRef = useRef(onClose);
+  useEffect(() => {
+    closeRef.current = onClose;
+  }, [onClose]);
+  useEffect(() => {
+    if (paused) return;
+    const timer = window.setTimeout(() => closeRef.current(), Math.max(4, seconds) * 1000);
+    return () => window.clearTimeout(timer);
+  }, [paused, seconds, popup.notification.id]);
+
+  const cover = popup.photos[0];
+  return (
+    <div
+      className="upload-pop"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+    >
       <div className="up-head">
         <Wifi size={13} /> Ảnh mới vừa gửi đến
-        <button className="icon-btn" style={{ marginLeft: 'auto', width: 24, height: 24 }} onClick={dismissPopup} aria-label="Đóng">
+        <button className="icon-btn" style={{ marginLeft: 'auto', width: 24, height: 24 }} onClick={onClose} aria-label="Đóng">
           <X size={13} />
         </button>
       </div>
-      <div className="up-body" onClick={open} style={{ cursor: 'pointer' }}>
+      <div className="up-body" onClick={onOpen} style={{ cursor: 'pointer' }}>
         {cover ? (
           <img className="up-thumb" src={`hhmedia://thumb/${cover.id}`} alt="" />
         ) : (
@@ -357,7 +467,7 @@ export function UploadPopup() {
       </div>
       <div className="up-foot">
         <span>{fmtTime(popup.submission.createdAt)} · Bấm để xem lượt gửi</span>
-        <button className="btn btn-sm btn-gold" onClick={open}>
+        <button className="btn btn-sm btn-gold" onClick={onOpen}>
           Xem ngay <ChevronRight size={14} />
         </button>
       </div>

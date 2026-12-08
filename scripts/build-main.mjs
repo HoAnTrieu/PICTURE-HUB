@@ -27,4 +27,10 @@ await build({
   outfile: 'dist-electron/preload.js',
 });
 
+await build({
+  ...common,
+  entryPoints: ['electron/preload/wizard.ts'],
+  outfile: 'dist-electron/wizard-preload.js',
+});
+
 console.log('Main + preload built.');

@@ -84,6 +84,18 @@ export function primaryLanIp(): string | null {
   return (preferred ?? list[0])?.address ?? null;
 }
 
+/**
+ * The Customer Web must never bind a public interface. Prefer the admin's
+ * chosen LAN address, then the Wi-Fi adapter, then any private LAN address.
+ * Loopback is only a safe fallback when the machine has no LAN connection.
+ */
+export function bindAddress(preferred?: string): string {
+  const list = lanAddresses();
+  if (preferred && list.some((x) => x.address === preferred)) return preferred;
+  const wifi = list.find((x) => /wi-?fi|wlan|wireless/i.test(x.name));
+  return wifi?.address ?? list[0]?.address ?? '127.0.0.1';
+}
+
 export function accessUrls(domain: string, port: number, ips: string[]): string[] {
   const portPart = port === 443 ? '' : `:${port}`;
   const host = domain.trim() || ips[0] || 'localhost';

@@ -4,6 +4,7 @@ import path from 'node:path';
 import type { AppSettings, SettingsPatch, ThemeMode } from '../shared/types';
 import { DEFAULT_BRAND_NAME, DEFAULT_PORT } from '../shared/types';
 import { validateBrandName } from '../shared/brand';
+import { isPrivateIp } from './net';
 import type { Db } from './db';
 
 const SETTINGS_KEY = 'app.settings.v1';
@@ -30,8 +31,7 @@ export function createDefaults(userData: string, pictures: string): AppSettings 
       mode: 'selfsigned',
       domain: '',
       email: '',
-      provider: 'cloudflare',
-      cloudflareToken: '',
+      provider: 'duckdns',
       staging: false,
       autoRenew: true,
       lastIssuedAt: null,
@@ -115,7 +115,6 @@ export function sanitizeSettings(input: AppSettings, fallback: AppSettings): App
     !domain || /^(?=.{3,253}$)(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(domain);
 
   const email = str(input.https?.email, 160, '');
-  const token = str(input.https?.cloudflareToken, 400, '');
   const instructions = Array.isArray(input.qr?.instructions)
     ? input.qr.instructions
         .filter((x): x is string => typeof x === 'string')
@@ -171,13 +170,12 @@ export function sanitizeSettings(input: AppSettings, fallback: AppSettings): App
       mode: input.https?.mode === 'acme' ? 'acme' : 'selfsigned',
       domain: validDomain ? domain : '',
       email,
-      provider: input.https?.provider === 'manual' ? 'manual' : 'cloudflare',
-      cloudflareToken: token,
+      provider: input.https?.provider === 'manual' ? 'manual' : 'duckdns',
       staging: input.https?.staging === true,
       autoRenew: input.https?.autoRenew !== false,
       lastIssuedAt: typeof input.https?.lastIssuedAt === 'string' ? input.https.lastIssuedAt : null,
       expiresAt: typeof input.https?.expiresAt === 'string' ? input.https.expiresAt : null,
-      lanIp: str(input.https?.lanIp, 64, ''),
+      lanIp: isPrivateIp(str(input.https?.lanIp, 64, '')) ? str(input.https?.lanIp, 64, '') : '',
     },
     sync: {
       enabled: input.sync?.enabled !== false,

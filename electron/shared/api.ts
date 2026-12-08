@@ -99,6 +99,9 @@ export interface HhApi {
     unread(): Promise<number>;
     markRead(id: number): Promise<void>;
     markAllRead(): Promise<void>;
+    remove(id: number): Promise<{ removed: number }>;
+    removeRead(): Promise<{ removed: number }>;
+    removeAll(): Promise<{ removed: number }>;
   };
   qr: {
     data(): Promise<QrPayload>;
@@ -110,6 +113,7 @@ export interface HhApi {
   https: {
     status(): Promise<HttpsStatus>;
     issue(manual: boolean): Promise<HttpsStatus>;
+    setDuckdnsToken(token: string | null): Promise<HttpsStatus>;
     verifyManual(): Promise<void>;
     cancelManual(): Promise<void>;
   };
@@ -133,6 +137,7 @@ export interface HhApi {
     quit(): Promise<void>;
     restart(): Promise<void>;
     setZoom(factor: number): Promise<void>;
+    openDomainWizard(): Promise<void>;
   };
 }
 

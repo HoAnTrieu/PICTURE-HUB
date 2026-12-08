@@ -74,17 +74,7 @@ $vc1 = Join-Path $env:SystemRoot 'System32\vcruntime140_1.dll'
 if ((Test-Path $vc) -and (Test-Path $vc1)) {
     Write-Log 'Visual C++ runtime: OK' 'OK'
 } else {
-    Add-Warning 'Thiếu Visual C++ 2015-2022 x64 runtime. Installer/app có thể không chạy.'
-    if ($isAdmin -and -not $CheckOnly) {
-        try {
-            $vcInstaller = Join-Path $env:TEMP 'vc_redist.x64.exe'
-            Invoke-WebRequest -UseBasicParsing -Uri 'https://aka.ms/vs/17/release/vc_redist.x64.exe' -OutFile $vcInstaller
-            Start-Process -FilePath $vcInstaller -ArgumentList '/install', '/quiet', '/norestart' -Wait
-            Write-Log 'Đã cài Visual C++ runtime.' 'OK'
-        } catch {
-            Add-Warning "Không tự cài được VC++ runtime: $($_.Exception.Message)"
-        }
-    }
+    Add-Warning 'Thiếu Visual C++ 2015-2022 x64 runtime. Hãy cài thủ công từ Microsoft (aka.ms/vs/17/release/vc_redist.x64.exe) trước khi chạy app.'
 }
 
 $ruleName = 'Hùng HUB Customer Web (Private)'

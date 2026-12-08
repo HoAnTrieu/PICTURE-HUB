@@ -8,7 +8,8 @@ import { WebSocketServer, type WebSocket } from 'ws';
 import type { AppEvent, PublicConfig } from '../shared/types';
 import { makeBrand } from '../shared/brand';
 import { normalizePhone, maskPhone } from '../shared/phone';
-import { accessUrls, isAllowedClient, isLoopback, lanAddresses } from './net';
+import { IMAGE_FORMATS } from '../shared/imageTypes';
+import { accessUrls, bindAddress, isAllowedClient, isLoopback, lanAddresses } from './net';
 import { detectImageBuffer } from './storage';
 import { primaryAccessUrl, buildDashboard } from './stats';
 import type { Repo } from './repo';
@@ -175,14 +176,15 @@ export class ApiServer {
     });
 
     try {
-      await app.listen({ host: '0.0.0.0', port: cfg.network.port });
+      const bindHost = bindAddress(cfg.https.lanIp);
+      await app.listen({ host: bindHost, port: cfg.network.port });
       this.running = true;
       this.lastError = null;
-      const ips = lanAddresses().map((x) => x.address);
-      this.urls = accessUrls(cfg.https.domain, cfg.network.port, ips);
+      const ipUrls = bindHost === '127.0.0.1' ? [] : [bindHost];
+      this.urls = accessUrls(cfg.https.domain, cfg.network.port, ipUrls);
       this.attachWebSocket(app);
       this.startSessionCleanup();
-      this.deps.logger.info('server', `Customer Web: ${this.urls.join(', ')}`);
+      this.deps.logger.info('server', `Customer Web chỉ lắng nghe trên ${bindHost}: ${this.urls.join(', ')}`);
     } catch (err) {
       this.running = false;
       const message =
@@ -206,7 +208,7 @@ export class ApiServer {
         maxFileMb: cfg.upload.maxFileMb,
         maxFiles: cfg.upload.maxFiles,
         chunkMb: cfg.upload.chunkMb,
-        accept: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tif', 'tiff', 'heic', 'heif', 'avif'],
+        accept: [...new Set(IMAGE_FORMATS.map((x) => x.ext))],
         accessUrl: primaryAccessUrl(this.deps.settings),
         httpsSecure: this.deps.certs.isSecure(),
       };
